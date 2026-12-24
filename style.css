@@ -275,6 +275,17 @@ main h1{font-size:32px}
 #map.focus13 svg path.chosen13{stroke:#ffb57f;opacity:1}
 #map.focus13 button:not(.chosen13){opacity:.48}
 #map button.chosen13{border-color:#ff9757;color:#ffd0af}
+@keyframes arrival209{
+ 0%{stroke-dashoffset:0;opacity:0}
+ 14%,76%{opacity:1}
+ 100%{stroke-dashoffset:-100;opacity:0}
+}
+@media(prefers-reduced-motion:no-preference){
+ #map:not(.still):not(.history13) svg path.pulse13.moving20[data-peer20]:not([data-peer20=""]):not(.quiet16){
+  animation:arrival209 1.15s cubic-bezier(.29,.12,.4,1) 1 both;stroke-linecap:round
+ }
+ #map svg path.pulse13.moving20{transition:stroke-width .32s ease,stroke-dasharray .32s ease}
+}
 @keyframes route13{to{stroke-dashoffset:-100}}
 @media(min-width:981px){
 #compact13{display:block;color:#bdb6b3;font-size:12px;border:0;background:none;text-align:left;padding:4px 12px}

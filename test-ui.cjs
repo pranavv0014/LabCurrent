@@ -10,6 +10,13 @@ for(const blocked of [true,false]){
  draw(1500);if(blocked)assert.equal(lines,5);else assert.ok(lines>2);assert.equal(dots>0,!blocked)
  draw(2601);assert.equal(paths.length,0)
 }
+let bars209=0,arrows209=0
+ctx.fillRect=()=>bars209++
+ctx.rotate=()=>arrows209++
+paths=[{start:0,blocked:true,color:'red'}];draw(1500)
+assert.equal(bars209,3);assert.equal(arrows209,0)
+paths=[{start:0,blocked:false,color:'green'}];draw(1800)
+assert.equal(arrows209,1);assert.equal(bars209,3)
 reduced.matches=true;paths=[{start:0}];draw(200);assert.equal(paths.length,0)
 console.log('Canvas decisions, expiry and reduced motion passed')
 

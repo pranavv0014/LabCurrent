@@ -1,5 +1,11 @@
 # LabCurrent · Version history
 
+## V20.7 · Live traffic and dashboard recovery
+
+- Direction markers follow the actual firewall curve. Denied packets stop at the gate. Busy scenes and battery mode limit extra drawing.
+- Stagger new peer pulses and time the endpoint highlight to arrival. Application throughput controls the host link only.
+- Offer a WebView rebuild if dashboard startup stalls. Keep the current profile and local login.
+
 ## V20.6 · Recovery after standby
 
 After standby, LabCurrent resets rate baselines and warms up anomaly scoring again. Check Resources for recovery details. Windows may reset permissions on a replacement firewall log. Use Repair firewall access in the desktop menu and approve the Windows prompt to grant your account read access to that file. Events already removed by Windows cannot be reconstructed.

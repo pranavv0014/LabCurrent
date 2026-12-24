@@ -8,7 +8,7 @@ using System.Windows.Forms;
 using Microsoft.Web.WebView2.WinForms;
 using Microsoft.Web.WebView2.Core;
 
-[assembly:System.Reflection.AssemblyFileVersion("20.6.0.0")]
+[assembly:System.Reflection.AssemblyFileVersion("20.7.0.0")]
 class LabCurrent : Form {
     int attempts;
     bool restarting,repairing;
@@ -43,9 +43,21 @@ class LabCurrent : Form {
             catch{Recovery("Wake detected. Dashboard not ready.");}
         }
     }
+    int navigationTicket;
+    bool needsRebuild;
+    async Task WatchReady(CoreWebView2 source,int ticket){
+        await Task.Delay(15000);
+        if(IsDisposed||ticket!=navigationTicket||restarting)return;
+        while(!IsDisposed&&ticket==navigationTicket&&(!Visible||WindowState==FormWindowState.Minimized))await Task.Delay(2000);
+        if(IsDisposed||ticket!=navigationTicket)return;
+        await Task.Delay(1500);
+        if(IsDisposed||ticket!=navigationTicket||source!=web.CoreWebView2)return;
+        needsRebuild=true;
+        Recovery("Dashboard did not finish loading.");
+    }
     async void RebuildBrowser(){
         if(restarting||IsDisposed)return;
-        restarting=true;
+        restarting=true;navigationTicket++;needsRebuild=false;
         try{
             await Task.Delay(1000);
             if(IsDisposed)return;
@@ -95,7 +107,7 @@ class LabCurrent : Form {
         status.Dock=DockStyle.Fill;status.TextAlign=ContentAlignment.MiddleCenter;
         status.ForeColor=Color.PeachPuff;status.Font=new Font("Segoe UI",15);status.Text="Starting LabCurrent…";
         status.Cursor=Cursors.Hand;
-        status.Click+=(s,e)=>{attempts=0;try{if(web.CoreWebView2!=null)web.CoreWebView2.Navigate(Home);else OpenExternal();}catch{OpenExternal();}};
+        status.Click+=(s,e)=>{attempts=0;if(needsRebuild){RebuildBrowser();return;}try{if(web.CoreWebView2!=null)web.CoreWebView2.Navigate(Home);else OpenExternal();}catch{OpenExternal();}};
         Controls.Add(web);Controls.Add(status);status.BringToFront();
         var menu=new ContextMenuStrip();
         var startup=new ToolStripMenuItem("Start in tray at sign-in");
@@ -129,7 +141,7 @@ class LabCurrent : Form {
         EventHandler update=(s,e)=>{
             double age=(DateTime.UtcNow-File.GetLastWriteTimeUtc(Path.Combine(root,"sampling.touch"))).TotalSeconds;
             bool fresh=age>=0 && age<20;
-            tray.Text="LabCurrent 20.6 | "+(fresh?"Sampling live":age>86400?"Waiting for samples":"Sampling stale");
+            tray.Text="LabCurrent 20.7 | "+(fresh?"Sampling live":age>86400?"Waiting for samples":"Sampling stale");
             health.Text=fresh?"Last sample "+(int)age+" s ago":tray.Text;
             if(healthy&&!fresh&&warn.Checked)tray.ShowBalloonTip(4000,"LabCurrent","No fresh sample in 20 seconds. Check diagnostics.",ToolTipIcon.Warning);
             var next=File.GetLastWriteTimeUtc(mark);
@@ -179,16 +191,18 @@ class LabCurrent : Form {
             var core=web.CoreWebView2;
             core.Settings.AreDevToolsEnabled=false;
             core.Settings.AreHostObjectsAllowed=false;
-            core.NavigationStarting+=(s,e)=>{if(!e.Uri.StartsWith(Home,StringComparison.Ordinal))e.Cancel=true;};
+            core.NavigationStarting+=async(s,e)=>{if(!e.Uri.StartsWith(Home,StringComparison.Ordinal)){e.Cancel=true;return;}navigationTicket++;needsRebuild=false;if(e.Uri==Home)await WatchReady(core,navigationTicket);};
             core.NewWindowRequested+=(s,e)=>{e.Handled=true;if(e.Uri==Home+"demo")Process.Start(new ProcessStartInfo(e.Uri){UseShellExecute=true});};
             core.NavigationCompleted+=async(s,e)=>{
+                if(IsDisposed||core!=web.CoreWebView2)return;
+                if(e.IsSuccess&&core.Source==Home&&e.HttpStatusCode>=400){Recovery("Local service error. "+e.HttpStatusCode);return;}
                 if(e.IsSuccess){attempts=0;Text=core.DocumentTitle+"  |  Windows";status.Visible=false;return;}
                 if(e.WebErrorStatus==CoreWebView2WebErrorStatus.OperationCanceled)return;
-                Recovery("Local dashboard unavailable.");
+                navigationTicket++;Recovery("Local dashboard unavailable.");
                 if(++attempts>3)return;
                 int retry=attempts;
                 await Task.Delay(1000*retry);
-                if(!IsDisposed&&attempts==retry)try{core.Navigate(Home);}catch{OpenExternal();}
+                if(!IsDisposed&&core==web.CoreWebView2&&attempts==retry)try{core.Navigate(Home);}catch{OpenExternal();}
             };
             core.ProcessFailed+=(s,e)=>{
                 if(e.ProcessFailedKind==CoreWebView2ProcessFailedKind.RenderProcessExited){
@@ -199,6 +213,7 @@ class LabCurrent : Form {
                 if(e.Source!=Home)return;
                 string msg=e.WebMessageAsJson;
                 if(msg!="\"login-ready\""&&msg!="\"dashboard-ready\"")return;
+                navigationTicket++;needsRebuild=false;status.Visible=false;
                 try{File.WriteAllText(Path.Combine(root,"display.touch"),DateTime.UtcNow.ToString("o")+" "+msg);}catch(IOException){}catch(UnauthorizedAccessException){}
             };
             var normal=FormWindowState.Normal;
@@ -212,7 +227,7 @@ class LabCurrent : Form {
                 }
             };
             core.Navigate(Home);
-        } catch(Exception ex){status.Text="LabCurrent could not start. "+ex.Message;}
+        } catch(Exception){needsRebuild=true;Recovery("Windows web view failed to initialize.");}
     }
     [STAThread] static void Main(string[] args){
         if(args.Length==1&&args[0]=="--enable-startup"){Startup(true);return;}

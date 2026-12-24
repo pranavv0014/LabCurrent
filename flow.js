@@ -210,9 +210,24 @@ function paint(now){
    }
    ctx.restore();ctx.globalAlpha=1
   }
-  if(cross&&r.blocked)continue
+  // A denied trace ends at the gate. Only the shutter fades out.
+  if(r.blocked&&cross){
+   if(t<.83&&!eco203()){
+    const u=(t-.5)/.33
+    ctx.save();ctx.globalAlpha=(1-u)*.94;ctx.fillStyle='#ff647c'
+    for(let j=-1;j<=1;j++)ctx.fillRect(mid-3+j*5,r.gate-17+u*9,2,34-18*u)
+    ctx.restore()
+   }
+   continue
+  }
   const at=q=>q<.5?point(x,mid,r.a,r.gate,2*q):point(mid,w-x,r.gate,r.b,2*q-1)
   const [hx,hy]=at(t)
+  if(!eco203()&&Math.abs(hx-mid)>33&&(replayEnd||paths.length<=14)){
+   const [px,py]=at(Math.max(0,t-.014))
+   ctx.save();ctx.translate(hx,hy);ctx.rotate(Math.atan2(hy-py,hx-px))
+   ctx.globalAlpha=.84;ctx.strokeStyle=cross?'#78dcb0':p.color;ctx.lineWidth=1.7
+   ctx.beginPath();ctx.moveTo(4,-4);ctx.lineTo(9,0);ctx.lineTo(4,4);ctx.stroke();ctx.restore()
+  }
   if(!eco203()&&Math.abs(hx-mid)>28){
    ctx.save();ctx.strokeStyle=p.color;ctx.lineWidth=1.6;ctx.globalAlpha=.52;ctx.beginPath()
    for(let j=0;j<=8;j++){
@@ -806,17 +821,17 @@ function pulse20(){
  for(const p of paths){
   const {app20:name,peer20:ip}=p.dataset
   const arrived=ip&&flag&&previous20.size&&!previous20.has(JSON.stringify([name,ip]))
-  const active=!ip&&rates.get(name)>0
+  const active=live&&!ip&&rates.get(name)>0
   p.classList.toggle('moving20',!!(live&&(active||arrived)))
   if(arrived){
    count++
    if(liveMap&&count<=10){
     const node=nodes('#map button[data-key17]').find(n=>n.dataset.key17===JSON.stringify([null,ip,'node']))
-    if(node)node.animate([{boxShadow:'0 0 0 0 #7ddbc195'},{boxShadow:'0 0 0 9px #7ddbc100'}],{duration:900,easing:'ease-out'})
+    if(node)node.animate([{boxShadow:'0 0 0 0 #7ddbc195'},{boxShadow:'0 0 0 9px #7ddbc100'}],{delay:1000+Math.min(7,count-1)*55,duration:750,easing:'ease-out'})
    }
   }
   if(arrived){
-   p.style.animationDelay='0s'
+   p.style.animationDelay=(Math.min(7,count-1)*55)+'ms'
    if(liveMap&&count<=12&&!eco203()){
     const edge=p.previousElementSibling
     if(edge)edge.animate([{stroke:'#66e2c5',strokeWidth:3,opacity:1},{strokeWidth:1,opacity:.6}],{duration:1050,easing:'ease-out'})
@@ -824,13 +839,13 @@ function pulse20(){
   }
   if(!active){p.style.strokeWidth=p.style.strokeDasharray=p.style.animationDuration=""}
   if(active){
-   const strength=Math.min(1,Math.log10(1+rates.get(name))/3)
+   const strength=Math.min(1,Math.log10(1+rates.get(name))/5)
    p.style.strokeWidth=2+strength*2
    p.style.strokeDasharray=(4+10*strength)+' '+(96-10*strength)
   }
   if(active){
    const seconds=Math.max(1.1,3.6-Math.log10(1+rates.get(name))*.7)
-   const anim=p.getAnimations().find(x=>x.animationName==='route13')
+   const anim=p.getAnimations?.().find(x=>x.animationName==='route13')
    if(anim&&typeof anim.updatePlaybackRate==='function')anim.updatePlaybackRate(3/seconds)
    else p.style.animationDuration=seconds+'s'
   }
