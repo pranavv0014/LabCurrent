@@ -1,0 +1,62 @@
+# LabCurrent · V1 through V18
+
+## V20.3 · Investigation workspace
+
+- Added movable dashboard widgets, pinned AI score comparison and automatic battery rendering limits.
+- Added mirrored and split peer layouts, source ports and numeric IP protocol labels.
+- Added distinct UDP and ICMP motion and a local W3C method and status summary.
+
+## V20.2 · Visual investigation
+
+Added compact navigation, TCP/UDP throughput indicators, protocol filters and replay for saved scores.
+
+## V20.1 · Recovery
+
+Added log rotation handling, user-initiated Windows log permission repair and the repeated-score indicator.
+
+
+LabCurrent helps a Windows user answer three questions. What changed on this computer? Which applications or peers were visible then? What evidence supports closing a review or opening an incident?
+
+## How the project developed
+
+| Release | Change | What the user gained |
+|---|---|---|
+| V1 | Local traffic and resource samples, SQLite and anomaly scoring | Observe one computer over time |
+| V2 | Windows firewall log, optional structured inputs and notifications | Relate traffic to host events |
+| V3 | Local viewer and operator roles, model review and incident records | Separate observation from edits |
+| V4 | Login styling and firewall motion refinements | Follow allowed and blocked events by protocol |
+| V5 | Full-screen firewall, address details and application topology | Connect a peer to an observed application |
+| V6 | Per-application bandwidth, local address context, frame history and reports | Replay connections near an event |
+| V7 | Batched storage, targeted queries, security checks and evaluation notes | Reduce unnecessary dashboard work |
+| V8 | Investigation timeline, resource charts and model analysis | See nearby evidence and collector load |
+| V9 | Analyst labels, investigation workspace and health checks | Record observations and diagnose missing inputs |
+| V10 | Evaluation dashboard, investigation graph and notification center | Separate sample crossings from reviewed alerts |
+| V11 | Fictional demo, persistent notices and profiling | Present the workflow without exposing the host |
+| V12 | Windows shell, sidebar, analytics, database tools and validation | Operate the application from a desktop window |
+| V13 | Installer, report exports and route animation | Distribute and summarize a local installation |
+| V14 | Full-screen trace, upgrade and uninstall, sensitivity checks | Inspect a filtered sample and maintain the installation |
+| V15 | Pinned reference comparisons, sustained activity thresholds and narrated tour | Compare new and missing connections |
+| V16 | Model and threshold breakdown, tray heartbeat, background throttling | Understand a score and notice stalled sampling |
+| V17 | Historical explanations, animated node changes and sign-in option | Review original inputs after live scores move on |
+| V18 | Layout preferences, peak timeline, UDP inventory, protocol filters, route ordering, correlation, tray preferences and benchmarks | Move from a peak to evidence while monitoring overhead |
+
+The table summarizes milestones from retained project snapshots. Older score records can exist without stored feature explanations.
+
+## V18 walkthrough
+
+1. Choose **Customize** to select widgets or stack the charts. Preferences belong to this browser profile.
+2. Choose an orange bar in **Score timeline**. Each bar opens the highest scored sample in its time interval. The chart uses the dashboard time range.
+3. Compare the raw score, final score and one-at-a-time median substitutions. A model score is an anomaly indicator, not a probability of compromise.
+4. Open **Topology**. Expand local UDP bindings to see IPv4 and IPv6 counts. In full-screen trace use Ctrl and the wheel to zoom near the pointer, drag empty space to pan, and pin a reference. Moving dots represent links. Their speed does not encode bandwidth.
+5. In **Incidents**, inspect groups of alerts with the same largest positive score reduction and gaps of at most five minutes. Check independent evidence before opening a case.
+6. In **Resources**, run the five-second measurement in a visible window. For desktop preferences, right-click the tray icon. New model notifications start disabled. Sampling health warnings start enabled.
+
+## V19
+
+Added a bounded Windows stability study, battery and service statistics, milestone reports and a stability dashboard. The score timeline reuses existing bars to preserve keyboard focus and animates new readings from their baseline.## V19 maintenance
+
+The observer waits three seconds for the collector to commit before closing each 30-second interval. It reconciles legacy readings from retained samples and keeps the original health observations. The Stability view distinguishes missing observer checks from gaps longer than five seconds between collector samples. A completed wall-clock window can have incomplete coverage. After a resume, the first CPU measurement is omitted until there is a valid interval.
+Recovery update. The observer preserves a damaged log before repairing partial writes. Checkpoint reports distinguish actual observer coverage from database scores recovered through a milestone. The dashboard updates expected checks when the observer is late.
+## V20 preview
+
+Added the three-slash wordmark, motion preferences, three themes, measured application traffic, layout options, per-app history, timeline navigation, related evidence and an independent CPU benchmark. The preview runs separately from the V19 study.

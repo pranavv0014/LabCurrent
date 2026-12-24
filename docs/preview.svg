@@ -1,0 +1,29 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1160 610" role="img" aria-labelledby="title desc">
+<title id="title">LabCurrent — investigation example</title>
+<desc id="desc">Illustrative data shows a backup process connected to three endpoints. The selected connection is highlighted.</desc>
+<defs>
+<linearGradient id="bg" x2="1" y2="1"><stop stop-color="#141316"/><stop offset="1" stop-color="#271e1c"/></linearGradient>
+<pattern id="grid" width="21" height="21" patternUnits="userSpaceOnUse"><circle cx="2" cy="2" r=".9" fill="#324650"/></pattern>
+</defs>
+<rect width="1160" height="610" rx="20" fill="url(#bg)"/>
+<g font-family="Segoe UI,Arial,sans-serif" fill="#edf5fa">
+<path stroke="#ff955d" stroke-width="6" d="M50 65l10-26m1 26 10-26m1 26 10-26"/>
+<text x="99" y="61" font-weight="bold" font-size="27">LabCurrent</text>
+<g fill="#94b5c9" font-size="14" letter-spacing="2"><text x="844" y="56">V14   /   ILLUSTRATIVE DATA</text>
+<text x="48" y="136" fill="#ffab73">INVESTIGATION   /   014</text></g>
+<text x="48" y="186" font-size="39" font-weight="600">What changed during the upload?</text>
+<rect x="48" y="222" width="724" height="321" rx="15" fill="#101923" stroke="#30414d"/>
+<rect x="48" y="222" width="724" height="321" rx="15" fill="url(#grid)"/>
+<g fill="none" stroke="#496070" stroke-width="2"><path d="M278 383 C388 383 383 300 486 300 M278 383 C388 383 383 466 486 466"/><path d="M278 383 H486" stroke="#ff9c61" stroke-width="3"/></g>
+<circle cx="395" cy="383" r="6" fill="#ff955d"/>
+<g fill="#192833" stroke="#394e5d"><rect x="486" y="271" width="242" height="58" rx="10"/><rect x="486" y="437" width="242" height="58" rx="10"/></g>
+<g fill="#44291e" stroke="#ff955d"><rect x="92" y="354" width="186" height="58" rx="10"/><rect x="486" y="354" width="242" height="58" rx="10"/></g>
+<g font-family="Consolas,monospace" font-size="18"><text x="124" y="389" fill="#ffc18b">backup.exe</text><text x="510" y="306">192.0.2.18</text><text x="510" y="389">203.0.113.7</text><text x="510" y="472">198.51.100.5</text>
+<g fill="#93baf9"><text x="666" y="306">443</text><text x="666" y="389">443</text><text x="666" y="472">443</text></g></g>
+<rect x="796" y="222" width="316" height="321" rx="15" fill="#16232e" stroke="#30414d"/>
+<text x="824" y="267" font-size="17" fill="#b9ccda">Anomaly score</text><text x="824" y="331" font-size="52" fill="#ffca91">0.724</text>
+<path d="M824 355h258" stroke-width="6" stroke="#314352"/><path d="M824 355h187" stroke-width="6" stroke="#ffca91"/>
+<g font-size="17"><text x="824" y="404">Operator review</text><text x="824" y="441" fill="#ffc18b">Expected activity</text><text x="824" y="488" fill="#b9ccda">Scheduled backup verified</text></g>
+<text x="48" y="582" fill="#a3b8c6" font-size="15">Example only   /   Fictional process and documentation addresses   /   No host telemetry</text></g></svg>
+
+

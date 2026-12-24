@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 548 116" width="548" height="116" role="img" aria-labelledby="title">
+<title id="title">LabCurrent</title>
+<rect width="548" height="116" rx="18" fill="#141315"/>
+<g fill="#ff8747">
+<path id="s" d="M29 82 48 34h12L41 82Z"/>
+<path d="M47 82 66 34h12L59 82ZM65 82 84 34h12L77 82Z"/>
+</g>
+<g fill="none" stroke="#faf6f0" stroke-width="8" stroke-linejoin="round" stroke-linecap="square">
+<path d="M121 34V79H146"/>
+<path d="M160 50Q165 46 173 46Q186 46 186 58V79M186 61H172Q157 61 157 71Q157 80 168 80Q180 80 186 70"/>
+<path d="M201 32V79M202 63C202 40 234 40 234 63S202 86 202 63Z"/>
+<path d="M283 40C270 27 245 33 245 57S270 87 283 74"/>
+<path d="M297 47V67Q297 80 309 80Q325 80 325 62M325 47V79"/>
+<path d="M341 47V79M341 63Q342 46 358 46M371 47V79M371 63Q372 46 388 46"/>
+<path d="M399 62H429C429 40 397 40 397 63C397 80 413 84 426 76"/>
+<path d="M443 47V79M443 64Q443 46 458 46Q472 46 472 59V79"/>
+<path d="M492 36V69Q492 81 505 79M484 48H506"/>
+</g>
+</svg>
