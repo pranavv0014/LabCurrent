@@ -1,5 +1,11 @@
 # LabCurrent · V1 through V18
 
+## V20.3.1 · Investigation and flow
+
+- Kept workspace navigation and Close visible while reading evidence. Added minute filters, grouped duplicate endpoints and separated review controls.
+- Added ring, mesh, star and tree layouts, with placement tests covering up to 100 peers.
+- Corrected stale firewall route drawings and widget reordering. Added exact port matching, arrival pulses and HTTP status families.
+
 ## V20.3 · Investigation workspace
 
 - Added movable dashboard widgets, pinned AI score comparison and automatic battery rendering limits.

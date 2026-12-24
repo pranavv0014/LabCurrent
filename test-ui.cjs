@@ -7,7 +7,7 @@ const scene={ctx,base:{},w:800,h:400,x:80,mid:400,route:p=>({blocked:p.blocked,a
 const eco203=()=>false;const draw=eval(flow.slice(flow.indexOf("function sin203"))+";"+ui.slice(ui.indexOf('function cubicOut'),ui.indexOf('function cubicInOut'))+flow.slice(flow.indexOf('function point('),flow.indexOf('let animationId'))+';paint')
 for(const blocked of [true,false]){
  paths=[{start:0,blocked,color:'red'}];lines=dots=0
- draw(1500);assert.equal(lines,blocked?5:2);assert.equal(dots>0,!blocked)
+ draw(1500);if(blocked)assert.equal(lines,5);else assert.ok(lines>2);assert.equal(dots>0,!blocked)
  draw(2601);assert.equal(paths.length,0)
 }
 reduced.matches=true;paths=[{start:0}];draw(200);assert.equal(paths.length,0)
@@ -24,3 +24,22 @@ assert.deepEqual(order(),[4,0,3,1,2])
 localStorage.getItem=()=>"0,0,3,1,2"
 assert.deepEqual(order(),[0,1,2,3,4])
 console.log("Protocol labels, W3C aggregation and dashboard order passed")
+const positions=eval(flow.slice(flow.indexOf('function positions204'))+';positions204')
+for(const type of ['ring','mesh','tree','star','mirror','split','group','family','fan']){
+ for(const [na,np] of [[1,1],[3,8],[7,12],[40,100]]){
+  const w=950,h=Math.max(460,54*np,124*na)
+  const g=positions(type,w,h,na,np)
+  const rects=[[g.host,g.hostSize],...Array.from({length:na},(_,i)=>[g.app(i),g.appSize]),...Array.from({length:np},(_,i)=>[g.peer(i),g.peerSize])]
+  rects.forEach(([[x,y],size],i)=>{
+   assert(x>=size/2-1&&x<=w-size/2+1&&y>=16&&y<=h-16,type+' bounds')
+   for(const [[a,b],width] of rects.slice(0,i))assert(Math.abs(y-b)>=34||Math.abs(x-a)+1>=(width+size)/2,type+' overlap')
+  })
+ }
+}
+console.log('Nine layouts passed placement checks')
+
+const move=eval(ui.slice(ui.indexOf('function move204'))+';move204')
+const items=[0,1,2,3,4]
+move(items,0,1);assert.deepEqual(items,[1,0,2,3,4])
+move(items,1,-1);move(items,0,-1);assert.deepEqual(items,[0,1,2,3,4])
+console.log('Widget moves and boundaries passed')

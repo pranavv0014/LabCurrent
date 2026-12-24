@@ -354,7 +354,7 @@ function splash(){
  }
  draw(0)
 }
-let held=null
+let held=null,minute204=null
 $('hold').onclick=()=>{
  held=held?null:data.trail
  $('hold').textContent=held?'Resume live':'Pause updates'
@@ -363,12 +363,40 @@ $('hold').onclick=()=>{
 $('needle').oninput=$('channel').onchange=drawTrail
 function drawTrail(){
  const term=$('needle').value.trim().toLowerCase(),source=$('channel').value
- const rows=(held||data.trail||[]).filter(r=>(!source||source===r[1])&&r.join(' ').toLowerCase().includes(term))
+ const matches204=(held||data.trail||[]).filter(r=>(!source||source===r[1])&&r.join(' ').toLowerCase().includes(term))
+ const counts=new Map()
+ for(const [t] of matches204){
+  const key=t-t%60
+  counts.set(key,(counts.get(key)||0)+1)
+ }
+ if(!counts.has(minute204))minute204=null
+ const rows=minute204===null?matches204:matches204.filter(([t])=>t>=minute204&&t<minute204+60)
+ const strip=$('bins204')
+ const selected=[...counts].slice(0,10)
+ if(minute204!==null&&!selected.some(([t])=>t===minute204))selected.push([minute204,counts.get(minute204)])
+ const sig=JSON.stringify([selected,minute204,matches204.length])
+ if(strip.dataset.sig!==sig){
+  strip.dataset.sig=sig
+  const max=Math.max(1,...counts.values())
+  strip.replaceChildren(...[[null,matches204.length],...selected].map(([t,n])=>{
+   const b=make('button',t===null?'All':new Date(t*1000).toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'}))
+   b.append(make('strong',String(n)))
+   b.style.setProperty('--part',(t===null?1:n/max)*100+'%')
+   b.setAttribute('aria-pressed',String(t===minute204))
+   b.onclick=()=>{minute204=t;drawTrail();$('rail').scrollTop=0}
+   return b
+  }))
+ }
+ if($('desk').open)return
  $('total').textContent=(held?'Paused':'Live')+'   /   '+rows.length+' matching entries'
  const rail=$('rail'),old=rail.firstElementChild?.textContent
+ const focused=rail.contains(document.activeElement)?document.activeElement.textContent:null
+ const signature=JSON.stringify(rows)
+ if(rail._rows204===signature)return
+ rail._rows204=signature
  rail.replaceChildren(...rows.map(([t,k,title,body,ident])=>{
   const line=document.createElement('div')
-  line.className='trace '+k
+  line.className='trace '+k;line.dataset.event=title
   for(const value of [new Date(t*1000).toLocaleString(),k,title,body]){
    const part=document.createElement('span');part.textContent=value;line.append(part)
   }
@@ -377,6 +405,7 @@ function drawTrail(){
   line.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();open()}}
   return line
  }))
+ if(focused)[...rail.children].find(e=>e.textContent===focused)?.focus({preventScroll:true})
  if(!rows.length)rail.textContent='No matching evidence. Try a wider time window or clear the filter.'
  else if(old!==rail.firstElementChild.textContent)rail.firstElementChild.classList.add('fresh')
 }
@@ -451,17 +480,21 @@ async function inspect9(t,body,id,alert){
  $('links10').replaceChildren();$('app10').replaceChildren();$('relation').textContent='';$('edge10').textContent=''
  $('nearby').textContent='Loading nearby evidence…'
  $('peers9').textContent='';$('peerTitle').textContent='Socket snapshot'
+ $('role204').textContent=data.role!=='Operator'?'Viewer session · Sign in as an operator to record a decision.':alert?'Record a verdict for this model alert.':id?'This event can be escalated to an incident.':'No review action for this entry.'
+ $('app10').hidden=true
  $('desk').showModal()
+ panel204('graph204')
  try{
  const r=await fetch('/context?t='+t)
  if(!r.ok)throw Error()
  const d=await r.json()
  if(current!==focus9)return
  graph10(d,t)
+ if(!d.peers.length&&d.events.length&&$('desk').open&&!$('graph204').hidden)panel204('events204')
  evidence9('nearby',d.events.map(([time,src,k,msg])=>clock(time)+' · '+src+' / '+k+' · '+msg))
  $('peerTitle').textContent='Socket snapshot'+(d.at?' · '+clock(d.at):' · none within 20 seconds')
- evidence9('peers9',d.peers.map(row=>row[0]+' → '+row[4]+' · port '+row[5]))
- }catch{if(current===focus9)$('nearby').textContent='Evidence unavailable. Reopen to retry.'}
+ evidence9('peers9',d.peers.map(row=>row[0]+' · TCP · '+row[2]+':'+row[3]+' → '+row[4]+':'+row[5]))
+ }catch{if(current===focus9)for(const key of ['nearby','relation','peers9'])$(key).textContent='Evidence unavailable. Reopen to retry.'}
 }
 $('annotation').onsubmit=async e=>{
  e.preventDefault()
@@ -473,8 +506,9 @@ $('annotation').onsubmit=async e=>{
  }catch{if(current===focus9)$('saved9').textContent='Unable to save. Check session and event retention.'}
 }
 $('escalate').onclick=()=>{
+ const choice=focus9
  $('desk').close()
- edit([focus9.id,focus9.t,null,$('focus9').textContent])
+ edit([choice.id,choice.t,null,$('focus9').textContent])
 }
 function item10(tag,text,cls){
  const el=document.createElement(tag)
@@ -547,13 +581,21 @@ function graph10(d,t){
  select.hidden=!apps.length
  $('relation').textContent=apps.length?'Closest snapshot · '+(d.at-t)+' s from event · up to 30 connections. A shared time does not establish cause.':'No connections in the nearby snapshot. Try another timeline event.'
  function paint(){
- const rows=d.peers.filter(r=>r[0]===select.value)
+ const buckets=new Map()
+ for(const r of d.peers.filter(r=>r[0]===select.value)){
+  const k=JSON.stringify([r[4],r[5]])
+  if(!buckets.has(k))buckets.set(k,[])
+  buckets.get(k).push(r)
+ }
+ const rows=[...buckets.values()].map(group=>group[0])
  $('edge10').textContent=''
  $('links10').replaceChildren(...rows.map(r=>{
  const line=item10('button','','edgeRow')
- line.append(item10('span',r[0]),item10('i','→'),item10('span',r[4]),item10('b',String(r[5])))
+ line.append(item10('span',r[0]),item10('i','→'),item10('span',r[4]),item10('b',':'+r[5]+(buckets.get(JSON.stringify([r[4],r[5]])).length>1?' ×'+buckets.get(JSON.stringify([r[4],r[5]])).length:'')))
  line.onclick=()=>{
- $('edge10').textContent=r[0]+' · PID '+r[1]+' · local '+r[2]+' port '+r[3]+' → '+r[4]+' port '+r[5]+' · TCP'
+ const group=buckets.get(JSON.stringify([r[4],r[5]]))
+ $('edge10').textContent=r[0]+' → '+r[4]+':'+r[5]+' · TCP · '+group.map(v=>'PID '+v[1]+' / local port '+v[3]).join(' · ')
+ $('edge10').scrollIntoView({block:'nearest'})
  }
  return line
  }))
@@ -778,7 +820,7 @@ function layout18(){
    btn.disabled=order[k+step]===undefined
    btn.onclick=()=>{
     const old=new Map(widgets18.map(([,q])=>{const el=document.querySelector(q);return [el,el.getBoundingClientRect().top]}))
-    order.splice(k+step,0,...order.splice(k,1)[0])
+    move204(order,k,step)
     localStorage.setItem('order203',order.join(','));layout18()
     if(!reduced.matches&&!eco203())for(const [item,y] of old){
      const dy=y-item.getBoundingClientRect().top
@@ -1044,6 +1086,38 @@ $('w3c203').onchange=async e=>{
   const rows=parse203(f.size>size?(header||'')+'\n'+text.slice(text.indexOf('\n')+1):text)
   if(seq!==import203)return
   box.textContent=rows.length?'Local sample · top 20 combinations':'No W3C rows with method and status found'
-  for(const [k,n] of rows.slice(0,20))box.append(make('p',k+' · '+n+' requests'))
+  for(const [k,n] of rows.slice(0,20)){
+   const [method,code,port]=k.split(' · ')
+   const family=['','Informational','Success','Redirect','Client error','Server error'][Number(code[0])]
+   const line=make('div',undefined,'http204')
+   line.dataset.family=code[0]
+   line.append(make('strong',method),make('b',code+' · '+family),make('span',port),make('span',n+(n===1?' request':' requests')))
+   box.append(line)
+  }
  }catch{if(seq===import203)box.textContent='Unable to read file'}
+}
+
+function panel204(id){
+ for(const b of $('tabs204').children){
+  const key=b.getAttribute('aria-controls')
+  $(key).hidden=key!==id
+  b.setAttribute('aria-pressed',String(key===id))
+ }
+ $('body204').scrollTop=0
+ appear($(id))
+}
+for(const b of $('tabs204').children)b.onclick=()=>panel204(b.getAttribute('aria-controls'))
+$('desk').addEventListener('close',()=>{if(!$('desk').open)focus9=null})
+// Adapted from d3-ease 3.0.1 backOut, with a smaller overshoot.
+function back204(t){return --t*t*((t+1)*.85+t)+1}
+document.addEventListener('click',e=>{
+ const b=e.target.closest('main button,dialog button,header button')
+ if(!b||b.disabled||reduced.matches)return
+ b.getAnimations().filter(a=>a.id==='tap204').forEach(a=>a.cancel())
+ b.animate([0,.25,.5,.75,1].map(t=>({scale:String(.96+.04*back204(t))})),{id:'tap204',duration:eco203()?120:230})
+},true)
+
+
+function move204(order,k,step){
+ if(k>=0&&k<order.length&&k+step>=0&&k+step<order.length)order.splice(k+step,0,order.splice(k,1)[0])
 }

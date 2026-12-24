@@ -4,7 +4,7 @@
 
 **A local Windows network monitor for investigating unexpected traffic.**
 
-V20.3 development preview · Windows x64 · [MIT license](LICENSE)
+V20.3.1 development preview · Windows x64 · [MIT license](LICENSE)
 
 Start with a traffic spike, find which applications and peers were connected around that time, then compare the anomaly score with an earlier reading. LabCurrent combines a Python collector, local Isolation Forest model, SQLite and a browser or WebView2 dashboard. No hosted AI service or cloud account is required.
 
@@ -18,6 +18,21 @@ Start with a traffic spike, find which applications and peers were connected aro
 2. In **Firewall**, select a protocol and compare source and destination ports. Blocked events stop at the decision gate. Open the local IIS viewer for methods and HTTP response codes from a separate W3C log.
 3. Open **Topology** to follow application-to-peer links, compare past snapshots or try the mirrored and two-column layouts. The graph represents observed TCP sockets. UDP bindings do not identify remote peers.
 4. Choose **Replay scores**, pause on a peak and **Pin baseline**. Select a second reading to compare scores and inspect which input most affected the model. Capture your conclusion in **Incidents**.
+
+## Investigate without losing your place
+
+On **Timeline**, choose a minute to narrow the evidence list. Select an event to open its workspace. The close button and panel controls stay in view. Press Escape to return.
+
+| Panel | Evidence |
+| --- | --- |
+| Graph | Application connections grouped by destination address and TCP port. Select a branch for process IDs and source ports. |
+| Events | Retained events within 30 seconds on either side of the selected reading. |
+| Sockets | The nearest available socket snapshot, with local and remote ports. |
+| Review | Saved verdicts and available operator actions. |
+
+Topology offers ring, star, mesh and tree arrangements in addition to grouped, mirrored and split views. Each layout uses the same observed edges. These views cannot establish physical cabling, switch configuration or connectivity between remote peers.
+
+**Firewall** supports exact source or destination port matching. Allowed and blocked are firewall decisions. HTTP methods and response codes come from a separately selected IIS log.
 
 ## What the readings mean
 

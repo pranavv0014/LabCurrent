@@ -70,3 +70,4 @@ SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 
 D3 easing adaptation also uses https://github.com/d3/d3-ease/blob/v3.0.1/src/sin.js under the d3-ease terms above.
 IP protocol numbers and keywords from IANA, https://www.iana.org/assignments/protocol-numbers/ . Unknown values are displayed as recorded.
+Button motion adapts backOut from https://github.com/d3/d3-ease/blob/v3.0.1/src/back.js under the same d3-ease terms.

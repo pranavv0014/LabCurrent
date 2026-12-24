@@ -4,6 +4,7 @@ function traffic(reset=false){
  if(!data||frozen||data.view!=='firewall')return
  const end=data.last[0],query=$('find').value.toLowerCase()
  packets=[]
+ const exact=$('port204').value
  const bins202=new Map()
  for(const [id,t,action,text,source] of data.events){
   if(source!=='Firewall'||end-t>300||!text.toLowerCase().includes(query))continue
@@ -11,6 +12,7 @@ function traffic(reset=false){
   if(!b||b==='127.0.0.1:8765')continue
   if(query.includes('.')&&query===selectedIP.toLowerCase()&&![a,b].some(v=>v.slice(0,v.lastIndexOf(':')).toLowerCase()===query))continue
   const ip=x=>x.slice(0,x.lastIndexOf(':')),port=b.split(':').pop()
+  if(exact&&![a.split(':').pop(),port].includes(exact))continue
   const protocol=resolve203(proto)
   if(!known203.has(protocol)){known203.add(protocol);$('proto').add(new Option(protocol,protocol))}
   if(($('mode').selectedIndex===0||$('mode').value===action)&&($('direction').selectedIndex===0||$('direction').value===dir))bins202.set(protocol,(bins202.get(protocol)||0)+1)
@@ -19,7 +21,7 @@ function traffic(reset=false){
  }
  bands202($('protocol202'),[...bins202].sort((a,b)=>b[1]-a[1]),true)
  const recent=packets.filter(p=>end-p.t<60),ports=new Map()
- for(const p of packets)ports.set(p.port,(ports.get(p.port)||0)+1)
+ for(const p of packets)if(/^\d+$/.test(p.port))ports.set(p.port,(ports.get(p.port)||0)+1)
  const top=[...ports].sort((a,b)=>b[1]-a[1])[0]
  let cardIndex=0
  for(const [title,v,color] of [['Blocked · 1 min',recent.filter(p=>p.action==='Blocked').length,'#ff7b8b'],['Allowed · 1 min',recent.filter(p=>p.action==='Allowed').length,mint],['Sources · 5 min',new Set(packets.map(p=>p.src)).size,'#ff965d'],['Top port · 5 min',top?.[0]||'—','#74c8ff']]){
@@ -44,11 +46,19 @@ function traffic(reset=false){
   if(!bar.isConnected)$('pulse').append(bar)
  }
  $('stream').replaceChildren()
- for(const p of packets.slice(0,3)){const line=document.createElement('div');line.append(clock(p.t)+'  '+p.action+'  '+p.protocol+' ',ipButton(p.src),':'+p.sport+' → ',ipButton(p.dst),':'+p.port+' · '+p.text.split(' ').at(-1));$('stream').append(line)}
+ for(const p of packets.slice(0,5)){
+  const line=make('div',undefined,'stream204')
+  line.style.setProperty('--protocol',p.color)
+  line.append(make('time',clock(p.t)),make('strong',p.protocol),make('b',p.action,p.action==='Blocked'?'drop204':'pass204'))
+  for(const [host,port] of [[p.src,p.sport],[p.dst,p.port]]){
+   const end=make('span');end.append(ipButton(host),make('em',port==='-'?'':':'+port));line.append(end)
+  }
+  line.append(make('small',p.text.split(' ').at(-1)));$('stream').append(line)
+ }
  const now=performance.now()
- if(reset){paths=[];lastId=0;slots=[[],[]]}
+ if(reset){paths=[];slots=[[],[]]}
  const fresh=packets.filter(p=>p.id>lastId&&end-p.t<=6).slice(0,eco203()?24:60).reverse()
- lastId=Math.max(lastId,packets[0]?.id||0)
+ lastId=Math.max(lastId,data.events[0]?.[0]||0)
  fresh.forEach((p,i)=>paths.push({...p,start:now+i*1650/fresh.length}))
  setupFlow(now)
 }
@@ -91,6 +101,7 @@ function setupFlow(now){
   const obj={path:new Path2D(path),gate,blocked,a,b}
   cache.set(key,obj);return obj
  }
+ for(const p of source)route(p)
  const layoutKey=JSON.stringify([w,h,d,slots,[...cache.keys()].sort()])
  if(scene?.layoutKey===layoutKey){paint(now);return}
  const base=document.createElement('canvas');base.width=c.width;base.height=c.height
@@ -98,8 +109,13 @@ function setupFlow(now){
  function text(s,X,Y,color,align='left',width=x-10){
   g.fillStyle=color;g.textAlign=align;g.fillText(s,X,Y,width)
  }
+ const glow=g.createLinearGradient(0,0,w,0)
+ glow.addColorStop(0,'#11141b');glow.addColorStop(.5,'#20212a');glow.addColorStop(1,'#11141b')
+ g.fillStyle=glow;g.fillRect(0,0,w,h)
+ g.fillStyle='#ffffff0e'
+ for(let i=12;i<w;i+=20)for(let j=30;j<h;j+=20)g.fillRect(i,j,1.5,1.5)
+ g.setLineDash([2,6]);g.strokeStyle='#ffffff38';g.beginPath();g.moveTo(mid,25);g.lineTo(mid,h);g.stroke();g.setLineDash([])
  g.font='11px Segoe UI';text('SOURCE',0,14,'#aaa9b1');text('DECISION',mid,14,'#aaa9b1','center');text('DESTINATION',w,14,'#aaa9b1','right')
- for(const p of source)route(p)
  for(const r of cache.values()){
   g.strokeStyle=r.blocked?'#fc60774d':'#9c9ba72b';g.lineWidth=1.2;g.stroke(r.path)
  }
@@ -162,6 +178,19 @@ function paint(now){
   if(cross&&r.blocked)continue
   const at=q=>q<.5?point(x,mid,r.a,r.gate,2*q):point(mid,w-x,r.gate,r.b,2*q-1)
   const [hx,hy]=at(t)
+  if(!eco203()&&Math.abs(hx-mid)>28){
+   ctx.save();ctx.strokeStyle=p.color;ctx.lineWidth=1.6;ctx.globalAlpha=.52;ctx.beginPath()
+   for(let j=0;j<=8;j++){
+    const [sx,sy]=at(Math.max(cross?.5:0,t-(8-j)*.012))
+    if(Math.abs(sx-mid)>23)ctx.lineTo(sx,sy)
+   }
+   ctx.stroke();ctx.restore()
+   if(cross&&t>.88){
+    ctx.save();const u=(t-.88)/.12
+    ctx.strokeStyle=p.color;ctx.globalAlpha=1-u
+    ctx.beginPath();ctx.arc(w-x,r.b,3+11*u,0,Math.PI*2);ctx.stroke();ctx.restore()
+   }
+  }
   if(Math.abs(hx-mid)>23){
    ctx.globalAlpha=.19;ctx.fillStyle=p.color
    ctx.beginPath();ctx.arc(hx,hy,7,0,Math.PI*2);ctx.fill()
@@ -199,7 +228,7 @@ function freeze(){
  nodes('#protocol202 button').forEach(b=>b.disabled=true)
  frozen=true;pausedAt=performance.now()
  $('pause').textContent='▶ Resume'
- for(const id of ['find','mode','proto','direction'])$(id).disabled=true
+ for(const id of ['find','mode','proto','direction','port204'])$(id).disabled=true
 }
 function resume(){
  const now=performance.now()
@@ -207,7 +236,7 @@ function resume(){
  else for(const p of paths)p.start+=now-pausedAt
  replayEnd=0;frozen=false;$('pause').textContent='Ⅱ　Pause'
  $('again').textContent='↻ Replay 30 s'
- for(const id of ['find','mode','proto','direction'])$(id).disabled=false
+ for(const id of ['find','mode','proto','direction','port204'])$(id).disabled=false
  traffic()
 }
 $('pause').onclick=()=>frozen?resume():freeze()
@@ -223,7 +252,7 @@ $('again').onclick=()=>{
  $('again').textContent='Return to live'
  setupFlow(now)
 }
-for(const id of ['proto','direction','mode','find'])$(id).oninput=()=>traffic(true)
+for(const id of ['proto','direction','port204','mode','find'])$(id).oninput=()=>traffic(true)
 if(reduced.matches)$('again').hidden=true
 window.addEventListener('resize',()=>{if(frozen&&tab===3)setupFlow(pausedAt)})
 document.addEventListener('visibilitychange',wakeFlow)
@@ -254,6 +283,7 @@ $('dismiss').onclick=()=>$('inspector').close()
 $('focusip').onclick=()=>{
  $('inspector').close()
  if(frozen)resume()
+ $('port204').value=''
  for(const id of ['mode','proto','direction'])$(id).selectedIndex=0
  $('find').value=selectedIP
  switchTo(3);traffic(true)
@@ -355,9 +385,16 @@ function topology(){
   for(const [family,p,n,svc] of udp?.ports||[])row(box,[family,'UDP '+p,svc||'Unassigned',n+' bindings'])
  }
  const visible=apps.map(([name,rs])=>[name,rs.length,[...new Set(rs.map(r=>r[4]))].filter(ip=>peers.includes(ip))])
- const map=$('map'),w=map.clientWidth,h=Math.max(320,peers.length*42,apps.length*52)
+ const map=$('map')
+ map.dataset.layout=layout
+ const w=map.clientWidth
+ const radial=['ring','star','mesh'].includes(layout)
+ const h=Math.max(radial?460:320,peers.length*(radial?54:42),apps.length*(layout==='tree'?124:60))
+ $('caption204').textContent=({ring:'Ring · host at centre, applications inside, peers around the rim',mesh:'Mesh · shared TCP peers connect multiple applications',star:'Star · host hub with applications on either side',tree:'Tree · host, applications, then peers by branch',split:w<=650?'Two columns need a wider view · using one peer column':''})[layout]||'TCP relationships · select an application or address'
+ $('caption204').textContent+=' · Display layout only. Lines represent observed sockets.'
+ map.dataset.layout=layout
  $('mapinfo').textContent=(!historical&&data.activity.error)||'Showing '+apps.length+' of '+groups(rows).length+' apps · '+peers.length+' of '+new Set(rows.map(r=>r[4])).size+' peers · '+clock(historical?historical[0]:held14?heldStamp14:data.activity.at)
- const signature=JSON.stringify([visible,peers,w,layout,eco203(),tracing,reference15?.stamp,!!held14,!!historical])
+ const signature=JSON.stringify([visible,rows.map(r=>[r[4],r[5]]),peers,w,layout,eco203(),tracing,reference15?.stamp,!!held14,!!historical])
  if(signature===lastMap){pulse20();return}
  const moving=!document.hidden&&!mapStopped&&!reduced.matches&&!historical&&!held14
  const previous=new Map()
@@ -372,7 +409,8 @@ function topology(){
  const routes=[],labels=[]
  function edge(a,b,app,ip){
   const path=document.createElementNS(svg.namespaceURI,'path')
-  path.setAttribute('d',link({source:a,target:b}));path.setAttribute('pathLength','100')
+  const d204=layout==='tree'?('M'+a+' C'+a[0]+','+(a[1]+b[1])/2+' '+b[0]+','+(a[1]+b[1])/2+' '+b):link({source:a,target:b})
+  path.setAttribute('d',d204);path.setAttribute('pathLength','100')
   if(ip&&reference15&&addedPeers15.has(ip))path.classList.add('added16')
   path.dataset.app20=app;path.dataset.peer20=ip||''
   const pulse=path.cloneNode()
@@ -421,19 +459,22 @@ function topology(){
    else if(old[1]!==y||old[0]!==x)el.animate([{translate:(old[0]-x)+'px '+(old[1]-y)+'px'},{translate:'0 0'}],{duration:420,easing:'ease-out'})
   }
  }
- const mirror=layout==='mirror',split=layout==='split'&&w>650
- const ax=w*(mirror?.59:.41),px=w*(mirror?.18:.82),hostX=w*(mirror?.91:.09)
- const peerXY=i=>split?[w*(i%2?.89:.65),pos(Math.floor(i/2),Math.ceil(peers.length/2))]:[px,pos(i,peers.length)]
- node(make('div','Host','hostnode'),hostX,h/2,w*.17)
- const pos=(i,n)=>h*(i+.5)/n
+ const geo=positions204(layout,w,h,apps.length,peers.length)
+ node(make('div','Host','hostnode'),...geo.host,geo.hostSize)
  visible.forEach(([name,count,keys],i)=>{
-  const y=pos(i,apps.length),el=make('button',name+' · '+count,'appnode')
+  const pt=geo.app(i),el=make('button',name+' · '+count,'appnode')
   el.title=name+' · Show current sockets'
   el.onclick=()=>{opened.add(name);$('appquery').value=name;switchTo(5)}
-  highlight(el,name,null);node(el,ax,y,w*.26);edge([hostX,h/2],[ax,y],name,null)
-  for(const key of keys)edge([ax,y],peerXY(peers.indexOf(key)),name,key)
+  highlight(el,name,null);node(el,...pt,geo.appSize);edge(geo.host,pt,name,null)
+  for(const key of keys)edge(pt,geo.peer(peers.indexOf(key)),name,key)
  })
- peers.forEach((ip,i)=>{const el=ipButton(ip);highlight(el,null,ip);node(el,...peerXY(i),w*(split?.2:.34))})
+ peers.forEach((ip,i)=>{
+  const el=ipButton(ip);highlight(el,null,ip)
+  const ports=[...new Set(rows.filter(r=>r[4]===ip).map(r=>r[5]))]
+  el.title=ip+' · TCP ports '+ports.join(', ');el.setAttribute('aria-label',el.title)
+  el.textContent=ip+' :'+ports[0]+(ports.length>1?' +'+(ports.length-1):'')
+  node(el,...geo.peer(i),geo.peerSize)
+ })
  pulse20()
 }
 function bandwidth(){
@@ -723,3 +764,27 @@ function resolve203(token){
 }
 // Adapted from D3 ease 3.0.1 sinInOut, see THIRD-PARTY.txt.
 function sin203(t){return (1-Math.cos(Math.PI*t))/2}
+
+// Geometry changes placement only. Never add links to complete a shape.
+function positions204(layout,w,h,na,np){
+ const mid=[w/2,h/2],pos=(i,n)=>h*(i+.5)/Math.max(1,n)
+ const pair=(i,n,x,lo=0,hi=h)=>{
+  const count=Math.ceil((n-i%2)/2)
+  return [w*(i%2?1-x:x),lo+(hi-lo)*(Math.floor(i/2)+.5)/count]
+ }
+ const standard={host:mid,hostSize:.12*w,appSize:.18*w,peerSize:.233*w}
+ if(layout==='ring'){
+  const arc=(i,n,rx,ry)=>{
+   const [,y]=pair(i,n,0)
+   const f=2*y/h-1
+   const target=rx*Math.sqrt(1-(rx>.3?.37:.40)*f*f)
+   return [w*(.5+(i%2?1:-1)*target),h*(.5+f*ry)]
+  }
+  return {...standard,app:i=>arc(i,na,.177,.33),peer:i=>arc(i,np,.405,.485),hostSize:.085*w,peerSize:.177*w,appSize:.116*w}
+ }
+ if(layout==='star')return {...standard,app:i=>pair(i,na,.335),peer:i=>pair(i,np,.12)}
+ if(layout==='mesh')return {...standard,host:[.5*w,26],app:i=>pair(i,na,.15,54,h),peer:i=>[.5*w,56+(h-56)*(i+.5)/np],peerSize:.32*w,appSize:.245*w}
+ if(layout==='tree')return {...standard,host:[.5*w,26],hostSize:.17*w,app:i=>pair(i,na,.28,54,h*.5),peer:i=>pair(i,np,.26,h*.5+15,h),appSize:.36*w,peerSize:.425*w}
+ const mirror=layout==='mirror',split=layout==='split'&&w>650
+ return {...standard,host:[w*(mirror?.91:.09),h/2],hostSize:.17*w,appSize:.26*w,peerSize:w*(split?.2:.34),app:i=>[w*(mirror?.59:.41),pos(i,na)],peer:i=>split?pair(i,np,.12).map((v,j)=>j?v:w*(i%2?.89:.65)):[w*(mirror?.18:.82),pos(i,np)]}
+}
