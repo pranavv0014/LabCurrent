@@ -4,7 +4,7 @@
 
 **A local Windows network monitor for investigating unexpected traffic.**
 
-V20.3.2 development preview · Windows x64 · [MIT license](LICENSE)
+V20.4 development preview · Windows x64 · [MIT license](LICENSE)
 
 Start with a traffic spike, find which applications and peers were connected around that time, then compare the anomaly score with an earlier reading. LabCurrent combines a Python collector, local Isolation Forest model, SQLite and a browser or WebView2 dashboard. No hosted AI service or cloud account is required.
 
@@ -18,6 +18,12 @@ Start with a traffic spike, find which applications and peers were connected aro
 2. In **Firewall**, select a protocol and compare source and destination ports. Blocked events stop at the decision gate. Open the local IIS viewer for methods and HTTP response codes from a separate W3C log.
 3. Open **Topology** to follow application-to-peer links, compare past snapshots or try the mirrored and two-column layouts. The graph represents observed TCP sockets. UDP bindings do not identify remote peers.
 4. Choose **Replay scores**, pause on a peak and **Pin baseline**. Select a second reading to compare scores and inspect which input most affected the model. Capture your conclusion in **Incidents**.
+
+## Follow one connection
+
+- **Firewall → Trace** replays one retained decision. The path stops at the gate for a block. Allowed records continue toward the destination. The animation illustrates a log entry, not measured packet travel time. With reduced motion, **Inspect** opens the evidence instead.
+- **Topology → Arrange nodes** lets you drag applications and peers or use arrow keys. Positions apply to the selected layout in this tab. Select **Finish arranging** to restore ordinary inspection or **Reset positions** to clear custom placements.
+- **Timeline → select an event → AI** shows saved scores within 30 seconds of the event. Select a bar to compare the four recorded inputs against their recent medians. The time offset distinguishes adjacent observations from exact matches.
 
 ## Check the dashboard connection
 
@@ -34,6 +40,7 @@ On **Timeline**, choose a minute to narrow the evidence list. Select an event to
 | Graph | Application connections grouped by destination address and TCP port. Select a branch for process IDs and source ports. |
 | Events | Retained events within 30 seconds on either side of the selected reading. |
 | Sockets | The nearest available socket snapshot, with local and remote ports. |
+| AI | Nearby scores, timing offsets and saved feature comparisons. |
 | Review | Saved verdicts and available operator actions. |
 
 Topology offers ring, star, mesh and tree arrangements in addition to grouped, mirrored and split views. Each layout uses the same observed edges. These views cannot establish physical cabling, switch configuration or connectivity between remote peers.

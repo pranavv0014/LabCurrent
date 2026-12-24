@@ -1,6 +1,6 @@
 const fs=require('node:fs'),assert=require('node:assert/strict')
 const flow=fs.readFileSync('flow.js','utf8'),ui=fs.readFileSync('ui.js','utf8')
-const duration=2600,reduced={matches:false}
+const replayEnd=0,duration=2600,reduced={matches:false}
 let paths=[],lines=0,dots=0
 const ctx=new Proxy({lineTo(){lines++},arc(x,y,r){assert(Number.isFinite(x+y+r));if(r<=3)dots++}},{get:(o,k)=>o[k]||(()=>{})})
 const scene={ctx,base:{},w:800,h:400,x:80,mid:400,route:p=>({blocked:p.blocked,a:20,b:30,gate:200})}
@@ -18,10 +18,10 @@ assert.deepEqual(parse("#Fields: cs-method sc-status s-port\nGET 200 443\nGET 20
 assert.deepEqual(parse("GET 200"),[])
 const protocols=eval(flow.slice(flow.indexOf("const names203="),flow.indexOf("const known203"))+flow.slice(flow.indexOf("function resolve203"))+";resolve203")
 for(const [num,label] of [["6","TCP"],["17","UDP"],["58","ICMPv6"],["132","SCTP"],["199","IP 199"]])assert.equal(protocols(num),label)
-const localStorage={getItem:()=>"4,0,3,1,2"},widgets18=[1,2,3,4,5]
+const prefs206={getItem:()=>"4,0,3,1,2"},widgets18=[1,2,3,4,5]
 const order=eval(ui.slice(ui.indexOf("function sort203"),ui.indexOf("function eco203"))+";sort203")
 assert.deepEqual(order(),[4,0,3,1,2])
-localStorage.getItem=()=>"0,0,3,1,2"
+prefs206.getItem=()=>"0,0,3,1,2"
 assert.deepEqual(order(),[0,1,2,3,4])
 console.log("Protocol labels, W3C aggregation and dashboard order passed")
 const positions=eval(flow.slice(flow.indexOf('function positions204'))+';positions204')
@@ -48,3 +48,16 @@ const p95=eval(ui.slice(ui.indexOf('function p95205'),ui.indexOf('function updat
 assert.equal(p95([5]),5)
 assert.equal(p95(Array.from({length:60},(_,i)=>60-i)),57)
 console.log('Browser latency percentile passed')
+
+const nearest=eval(ui.slice(ui.indexOf('function nearest206'),ui.indexOf('async function investigate206'))+';nearest206')
+assert.equal(nearest([],100),null)
+assert.deepEqual(nearest([[98,.4],[102,.7]],100),[98,.4])
+assert.deepEqual(nearest([[98,.4],[101,.6]],100),[101,.6])
+const clamp=eval(flow.slice(flow.indexOf('function clamp206'))+';clamp206')
+assert.deepEqual(clamp([-800,1200],800,400,100),[50,378])
+assert.deepEqual(clamp([800,-200],800,400,100),[750,22])
+const window={get localStorage(){throw Error('restricted')}}
+const fallback=eval(ui.slice(0,ui.indexOf('const prefs206='))+';preferences206()')
+fallback.setItem('test','dark');assert.equal(fallback.getItem('test'),'dark')
+fallback.removeItem('test');assert.equal(fallback.getItem('test'),null)
+console.log('Nearest scores, node bounds and restricted storage passed')

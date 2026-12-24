@@ -1,3 +1,21 @@
+// Restricted browser profiles may deny persistent storage. Keep controls usable in memory.
+function preferences206(){
+ const memory=new Map()
+ let persistent=true
+ function access(op,key,value){
+  if(persistent)try{
+   const storage=window.localStorage
+   if(op==='getItem')return storage.getItem(key)
+   if(op==='setItem')storage.setItem(key,value)
+   else storage.removeItem(key)
+  }catch{persistent=false}
+  if(op==='getItem')return memory.get(key)??null
+  if(op==='setItem')memory.set(key,String(value))
+  else memory.delete(key)
+ }
+ return {getItem:k=>access('getItem',k),setItem:(k,v)=>access('setItem',k,v),removeItem:k=>access('removeItem',k)}
+}
+const prefs206=preferences206()
 const $=id=>document.getElementById(id), nodes=s=>[...document.querySelectorAll(s)]
 const clock=t=>new Date(t*1000).toLocaleTimeString('en-GB'),mint='#78dcb0',blue='#ff925b'
 let data,tab=0,page=0,alerts=false,seen=null,timer,request=0
@@ -221,7 +239,7 @@ function update205(network,ui){
  $('retries205').textContent=String(retries205)
  $('mode205').textContent=(reduced.matches?'Reduced motion':eco203()?'Battery saver':'Standard motion')+' · '+(eco203()?4:2)+' s display refresh · '+(data.last?'Latest sample '+clock(data.last[0]):'Collecting')
 }
-let failures205=0,flight205
+let failures205=0,flight205,signing206=false
 function recover205(kind){
  const box=$('link205')
  box.hidden=!kind
@@ -243,11 +261,19 @@ async function tick(){
  try{
   const res=await fetch('/data?span='+span()+'&view='+views[tab]+($('inspector').open?'&inspect=1':''),{signal:controller.signal})
   if(id!==request)return
-  if(res.status===401){recover205(null);if(data){location.reload();return}visible(false);return}
+  if(res.status===401){
+   recover205(null)
+   if(data){location.reload();return}
+   visible(false)
+   if(signing206)$('error').textContent='Key accepted, but this tab did not retain the session. Allow local cookies and retry.'
+   signing206=false
+   return
+  }
   if(!res.ok)throw Error('Unavailable')
   const next=await res.json();if(id!==request)return
   const got205=performance.now()
   if(offline205){retries205++;offline205=false}
+  signing206=false
   phase='render'
   visible(true)
   data=next
@@ -297,7 +323,14 @@ $('login').onsubmit=async e=>{
  e.preventDefault()
  $('enter').disabled=true
  $('enter').firstChild.textContent='Signing in '
- try{await post('/login',{key:$('secret').value.trim()});$('secret').value='';$('error').textContent='';location.reload()}
+ try{
+  await post('/login',{key:$('secret').value.trim()})
+  $('secret').value='';$('secret').type='password';$('reveal').textContent='Show'
+  $('error').textContent=''
+  signing206=true
+  await tick()
+  $('enter').disabled=false;$('enter').firstChild.textContent='Sign in '
+ }
  catch(err){$('secret').value='';$('secret').type='password';$('reveal').textContent='Show';$('error').textContent=err.message==='429'?'Too many attempts. Wait 30 seconds before trying again.':'Sign-in failed. Check your key and connection.'; $('enter').disabled=false;$('enter').firstChild.textContent='Sign in ';if(!reduced.matches)anime({targets:'.field',translateX:[-5,5,-3,3,0],duration:350,easing:'easeOutQuad'})}
 }
 $('exit').onclick=async()=>{await post('/logout',{});location.reload()}
@@ -364,7 +397,7 @@ function explain(){
  if(!data.analysis.length)list.textContent='Waiting for 60 baseline samples.'
 }
 const osMotion=matchMedia('(prefers-reduced-motion: reduce)')
-const reduced={get matches(){return osMotion.matches||localStorage.getItem('lc20.motion')==='off'},addEventListener:(...args)=>osMotion.addEventListener(...args)}
+const reduced={get matches(){return osMotion.matches||prefs206.getItem('lc20.motion')==='off'},addEventListener:(...args)=>osMotion.addEventListener(...args)}
 function appear(target){
  if(reduced.matches)return
  if(!target)return
@@ -533,7 +566,8 @@ async function inspect9(t,body,id,alert){
  $('role204').textContent=data.role!=='Operator'?'Viewer session · Sign in as an operator to record a decision.':alert?'Record a verdict for this model alert.':id?'This event can be escalated to an incident.':'No review action for this entry.'
  $('app10').hidden=true
  $('desk').showModal()
- panel204('graph204')
+ $('scores206').replaceChildren();$('time206').textContent='';$('factors206').textContent='Loading score history…'
+ panel204(alert?'ai206':'graph204')
  try{
  const r=await fetch('/context?t='+t)
  if(!r.ok)throw Error()
@@ -590,8 +624,8 @@ function evaluation10(){
 }
 $('review10').onclick=()=>{switchTo(0);$('queue').scrollIntoView({block:'start'})}
 const seen10=new Set()
-try{JSON.parse(localStorage.getItem('lc-read11')||'[]').forEach(k=>seen10.add(k))}catch{}
-function persist11(){try{localStorage.setItem('lc-read11',JSON.stringify([...seen10]))}catch{}}
+try{JSON.parse(prefs206.getItem('lc-read11')||'[]').forEach(k=>seen10.add(k))}catch{}
+function persist11(){try{prefs206.setItem('lc-read11',JSON.stringify([...seen10]))}catch{}}
 let unread10=false,feed10=[],last10=''
 function notices10(){
  const next=[]
@@ -848,16 +882,16 @@ function layout18(){
   if(i===3)host.insertBefore(host.querySelector('.strip14'),anchor)
   host.insertBefore(el,anchor)
  }
- const wide=localStorage.getItem('lc18.wide')==='yes'
+ const wide=prefs206.getItem('lc18.wide')==='yes'
  $('overview').classList.toggle('wide18',wide)
  const choices=$('choices18');choices.replaceChildren()
  for(const [name,sel] of [...order.map(i=>widgets18[i]),['Stack charts','wide']]){
   const lab=make('label',''),check=make('input','')
-  check.type='checkbox';check.checked=sel==='wide'?wide:localStorage.getItem('lc18.'+sel)!=='off'
+  check.type='checkbox';check.checked=sel==='wide'?wide:prefs206.getItem('lc18.'+sel)!=='off'
   if(sel==='#cards')host.querySelector('.strip14').classList.toggle('off18',!check.checked)
   if(sel!=='wide')document.querySelector(sel).classList.toggle('off18',!check.checked)
   check.onchange=()=>{
-   localStorage.setItem('lc18.'+sel,check.checked?'yes':'off')
+   prefs206.setItem('lc18.'+sel,check.checked?'yes':'off')
    layout18();if(data&&tab===0){overview();scores18()}
   }
   lab.append(check,document.createTextNode(' '+name));const wrap=make('div',undefined,'widget203')
@@ -871,7 +905,7 @@ function layout18(){
    btn.onclick=()=>{
     const old=new Map(widgets18.map(([,q])=>{const el=document.querySelector(q);return [el,el.getBoundingClientRect().top]}))
     move204(order,k,step)
-    localStorage.setItem('order203',order.join(','));layout18()
+    prefs206.setItem('order203',order.join(','));layout18()
     if(!reduced.matches&&!eco203())for(const [item,y] of old){
      const dy=y-item.getBoundingClientRect().top
      item.getAnimations().forEach(a=>a.cancel())
@@ -883,7 +917,7 @@ function layout18(){
  }
 }
 $('layout18').onclick=()=>{$('prefs18').hidden=!$('prefs18').hidden}
-$('reset18').onclick=()=>{localStorage.removeItem('order203');for(const [,k] of [...widgets18,['','wide']])localStorage.removeItem('lc18.'+k);layout18();overview();scores18()}
+$('reset18').onclick=()=>{prefs206.removeItem('order203');for(const [,k] of [...widgets18,['','wide']])prefs206.removeItem('lc18.'+k);layout18();overview();scores18()}
 document.addEventListener('DOMContentLoaded',layout18)
 function open18(t,auto=false){
  if(!auto)stop202()
@@ -1009,7 +1043,7 @@ function appHistory20(){
 }
 $('histSpan20').onchange=$('protocol20').onchange=$('app20').onchange=appHistory20
 function settings20(){
- const theme=localStorage.getItem('lc20.theme')||'dark'
+ const theme=prefs206.getItem('lc20.theme')||'dark'
  document.body.dataset.theme=theme;$('theme20').value=theme
  document.body.classList.toggle('reduced20',reduced.matches)
  $('motion20').textContent=osMotion.matches?'System motion reduced':reduced.matches?'Enable motion':'Reduce motion'
@@ -1019,8 +1053,8 @@ function settings20(){
  syncMotion205()
  if(data)render()
 }
-$('theme20').onchange=e=>{localStorage.setItem('lc20.theme',e.target.value);settings20()}
-$('motion20').onclick=()=>{localStorage.setItem('lc20.motion',reduced.matches?'on':'off');settings20()}
+$('theme20').onchange=e=>{prefs206.setItem('lc20.theme',e.target.value);settings20()}
+$('motion20').onclick=()=>{prefs206.setItem('lc20.motion',reduced.matches?'on':'off');settings20()}
 osMotion.addEventListener('change',settings20)
 document.addEventListener('DOMContentLoaded',settings20)
 
@@ -1091,15 +1125,15 @@ $('view202').onchange=e=>switchTo(Number(e.target.value))
 $('menu202').onclick=e=>e.currentTarget.setAttribute('aria-expanded',String(e.currentTarget.getAttribute('aria-expanded')!=='true'))
 
 function sort203(){
- const a=(localStorage.getItem('order203')||'').split(',').map(Number)
+ const a=(prefs206.getItem('order203')||'').split(',').map(Number)
  return a.length===widgets18.length&&new Set(a).size===a.length&&a.every(i=>widgets18[i])?a:widgets18.map((_,i)=>i)
 }
 function eco203(){
  const mode=$('power203').value
  return mode==='eco'||(mode==='auto'&&data?.battery203===true)
 }
-$('power203').value=localStorage.getItem('power203')||'auto'
-$('power203').onchange=()=>{localStorage.setItem('power203',$('power203').value);tick()}
+$('power203').value=prefs206.getItem('power203')||'auto'
+$('power203').onchange=()=>{prefs206.setItem('power203',$('power203').value);tick()}
 let baseline203=null
 function compare203(t,rows){
  const top=rows.reduce((a,b)=>a.delta>b.delta?a:b)
@@ -1149,6 +1183,10 @@ $('w3c203').onchange=async e=>{
 }
 
 function panel204(id){
+ if(id==='ai206'&&focus9&&!focus9.started){
+  focus9.started=true
+  investigate206(focus9)
+ }
  for(const b of $('tabs204').children){
   const key=b.getAttribute('aria-controls')
   $(key).hidden=key!==id
@@ -1171,4 +1209,51 @@ document.addEventListener('click',e=>{
 
 function move204(order,k,step){
  if(k>=0&&k<order.length&&k+step>=0&&k+step<order.length)order.splice(k+step,0,order.splice(k,1)[0])
+}
+
+function nearest206(list,t){
+ return list.reduce((a,b)=>!a||Math.abs(b[0]-t)<Math.abs(a[0]-t)?b:a,null)
+}
+async function investigate206(item){
+ const t=item.t,box=$('scores206'),result=$('factors206')
+ async function get(url){
+  const r=await fetch(url)
+  if(!r.ok)throw Error()
+  return r.json()
+ }
+ try{
+  const list=(await get('/history17?before='+(t+31))).filter(([time])=>Math.abs(time-t)<=30).reverse()
+  if(item!==focus9)return
+  if(!list.length){result.textContent='No scored samples within 30 seconds of this event.';return}
+  const nearest=nearest206(list,t)
+  async function select(stamp,score){
+   item.selected=stamp
+   for(const b of box.children)b.setAttribute('aria-pressed',String(+b.dataset.time===stamp))
+   const offset=stamp-t
+   $('time206').textContent=clock(stamp)+' · '+(offset===0?'Event time':(offset>0?'+':'')+offset+' s from event')
+   result.textContent='Loading explanation…'
+   try{
+    const factors=await get('/history17?t='+stamp)
+    if(item!==focus9||item.selected!==stamp)return
+    result.replaceChildren(make('h3',score.toFixed(3)+(score>=.65?' · Review threshold reached':' · Below review threshold')))
+    if(!factors.length)result.append(make('p','No saved explanation for this sample.'))
+    for(const f of factors.sort((a,b)=>b.delta-a.delta)){
+     const row=make('div',undefined,'factor206')
+     row.append(make('strong',f.label),make('span',f.value+' observed · '+f.baseline+' median'),make('b','At median '+f.alternative.toFixed(3)))
+     const meter=make('i');meter.style.width=Math.min(100,Math.abs(f.delta)*100)+'%'
+     row.append(meter);result.append(row)
+    }
+    appear(result)
+   }catch{if(item===focus9&&item.selected===stamp)result.textContent='Explanation unavailable. Select a sample to retry.'}
+  }
+  for(const [time,score] of list){
+   const b=make('button','')
+   b.dataset.time=time;b.title=clock(time)+' · '+score.toFixed(3)
+   b.setAttribute('aria-label',b.title)
+   b.className=score>=.65?'high206':''
+   const bar=make('i');bar.style.height=Math.round(score*100)+'%'
+   b.append(bar);b.onclick=()=>select(time,score);box.append(b)
+  }
+  await select(...nearest)
+ }catch{if(item===focus9){item.started=false;result.textContent='Score history unavailable. Reopen this panel to retry.'}}
 }

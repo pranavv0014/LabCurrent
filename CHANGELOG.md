@@ -1,5 +1,12 @@
 # LabCurrent · V1 through V18
 
+## V20.4 · Interactive investigation
+
+- Move topology nodes with a pointer or keyboard while retaining real links. Reset placements per session.
+- Trace an individual firewall decision with an isolated route, phase label and replay progress.
+- Review nearby AI scores and compare saved model inputs within the investigation workspace.
+- Keep preferences in memory when browser storage is blocked. Sign in without reloading and explain cookie failures.
+
 ## V20.3.2 · Dashboard recovery and diagnostics
 
 - Added a startup status, retry action and automatic reconnect with bounded delays.

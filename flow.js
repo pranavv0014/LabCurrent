@@ -53,7 +53,25 @@ function traffic(reset=false){
   for(const [host,port] of [[p.src,p.sport],[p.dst,p.port]]){
    const end=make('span');end.append(ipButton(host),make('em',port==='-'?'':':'+port));line.append(end)
   }
-  line.append(make('small',p.text.split(' ').at(-1)));$('stream').append(line)
+  line.append(make('small',p.text.split(' ').at(-1)))
+  const watch=make('button',reduced.matches?'Inspect':'Trace')
+  watch.setAttribute('aria-label','Trace '+p.protocol+' at '+clock(p.t))
+  watch.onclick=()=>{
+   if(frozen)return
+   if(reduced.matches){inspect9(p.t,p.text,p.id);return}
+   freeze()
+   const now=performance.now()
+   paths=[{...p,start:now}]
+   replayEnd=now+duration
+   $('replay206').hidden=false
+   $('packet206').textContent=p.protocol+' · '+clock(p.t)+' · '+p.sport+' → '+p.port
+   $('decision206').textContent=p.action
+   $('decision206').className=p.action==='Blocked'?'drop204':'pass204'
+   $('again').textContent='Return to live'
+   $('coverage').textContent='Single decision replay · live collection continues'
+   setupFlow(now)
+  }
+  line.append(watch);$('stream').append(line)
  }
  const now=performance.now()
  if(reset){paths=[];slots=[[],[]]}
@@ -83,7 +101,7 @@ function setupFlow(now){
  if(c.width!==Math.round(w*d)||c.height!==Math.round(h*d)){c.width=Math.round(w*d);c.height=Math.round(h*d)}
  ctx.setTransform(d,0,0,d,0,0)
  const mid=w/2,x=Math.min(156,w*.28),n=2*Math.floor((h-56)/62)+1,cy=(h+24)/2
- const source=packets.slice(0,400)
+ const source=replayEnd&&!$('replay206').hidden?paths.slice():packets.slice(0,400)
  const ids=new Set(source.map(p=>p.id))
  for(const p of paths)if(!ids.has(p.id))source.push(p)
  slots=['src','dst'].map((k,i)=>layout(source.map(p=>p[k]),slots[i],n))
@@ -149,6 +167,7 @@ function point(x0,x1,y0,y1,t){
 }
 function paint(now){
  if(!scene)return
+ if(replayEnd&&!$('replay206').hidden)$('progress206').value=Math.max(0,Math.min(1,1-(replayEnd-now)/duration))
  const {ctx,base,w,h,x,mid,route}=scene
  ctx.clearRect(0,0,w,h);ctx.drawImage(base,0,0,w,h)
  paths=paths.filter(p=>now-p.start<duration)
@@ -158,6 +177,15 @@ function paint(now){
   const t=progress<0?progress:progress*.55+.45*sin203(progress)
   if(t<0)continue
   const r=route(p),cross=t>=.5
+  if(replayEnd&&!$('replay206').hidden){
+   const phase=!cross?'Source → decision':r.blocked?'Blocked at firewall':'Allowed → destination'
+   if($('decision206').textContent!==phase)$('decision206').textContent=phase
+   ctx.save()
+   ctx.strokeStyle=cross?(r.blocked?'#ff6878':'#78dcb0'):p.color
+   ctx.lineWidth=3;ctx.globalAlpha=.35
+   ctx.stroke(r.path)
+   ctx.restore()
+  }
   if(cross&&t<.68){
    const u=(t-.5)/.18
    ctx.strokeStyle=r.blocked?'#ff6878':'#78dcb0';ctx.globalAlpha=1-u
@@ -219,18 +247,20 @@ function wakeFlow(){
 function animate(now){
  animationId=0
  if(tab===3&&(!frozen||replayEnd)&&now-frame>(eco203()?65:32)){
-  if(replayEnd&&now>replayEnd)resume()
+  if(replayEnd&&now>=replayEnd){resume();return}
   if(paths.length){paint(now);frame=now}
  }
  if(!frozen||replayEnd)wakeFlow()
 }
 function freeze(){
- nodes('#protocol202 button').forEach(b=>b.disabled=true)
+ nodes('#protocol202 button,#stream button').forEach(b=>b.disabled=true)
  frozen=true;pausedAt=performance.now()
  $('pause').textContent='▶ Resume'
  for(const id of ['find','mode','proto','direction','port204'])$(id).disabled=true
 }
 function resume(){
+ $('replay206').hidden=true
+ nodes('#protocol202 button,#stream button').forEach(b=>b.disabled=false)
  const now=performance.now()
  if(replayEnd)paths=[]
  else for(const p of paths)p.start+=now-pausedAt
@@ -377,7 +407,18 @@ $('motion').onclick=()=>{
  motion16()
 }
 let lastMap=''
+const pinned206=new Map()
+let arranging206=false,drag206=null
+$('move206').onclick=()=>{
+ arranging206=!arranging206
+ $('move206').setAttribute('aria-pressed',String(arranging206))
+ $('move206').textContent=arranging206?'Finish arranging':'Arrange nodes'
+ $('map').classList.toggle('arrange206',arranging206)
+ lastMap='';topology()
+}
+$('reset206').onclick=()=>{pinned206.clear();lastMap='';topology()}
 function topology(){
+ if(drag206)return
  const allRows=historical?historical[1]:held14||activeRows()
  const tracing=$('topology').classList.contains('tracing')
  const rows=tracing?select14(allRows):allRows,apps=groups(rows).slice(0,tracing?40:7)
@@ -405,11 +446,10 @@ function topology(){
  const h=Math.max(radial?460:320,peers.length*(radial?54:42),apps.length*(layout==='tree'?124:60))
  $('caption204').textContent=({ring:'Ring · host at centre, applications inside, peers around the rim',mesh:'Mesh · shared TCP peers connect multiple applications',star:'Star · host hub with applications on either side',tree:'Tree · host, applications, then peers by branch',split:w<=650?'Two columns need a wider view · using one peer column':''})[layout]||'TCP relationships · select an application or address'
  $('caption204').textContent+=' · Display layout only. Lines represent observed sockets.'
- map.dataset.layout=layout
  $('mapinfo').textContent=(!historical&&data.activity.error)||'Showing '+apps.length+' of '+groups(rows).length+' apps · '+peers.length+' of '+new Set(rows.map(r=>r[4])).size+' peers · '+clock(historical?historical[0]:held14?heldStamp14:data.activity.at)
  const signature=JSON.stringify([visible,rows.map(r=>[r[4],r[5]]),peers,w,layout,eco203(),tracing,reference15?.stamp,!!held14,!!historical])
  if(signature===lastMap){pulse20();return}
- const moving=!document.hidden&&!mapStopped&&!reduced.matches&&!historical&&!held14
+ const moving=!arranging206&&!document.hidden&&!mapStopped&&!reduced.matches&&!historical&&!held14
  const previous=new Map()
  if(moving)for(const n of map.querySelectorAll('[data-key17]'))previous.set(n.dataset.key17,n.getAttribute('d')||[parseFloat(n.style.left),parseFloat(n.style.top)])
  lastMap=signature;map.replaceChildren();map.classList.toggle('still',mapStopped||document.hidden||reduced.matches)
@@ -420,9 +460,50 @@ function topology(){
  map.classList.toggle('history13',!!historical||!!held14)
  map.classList.remove('focus13')
  const routes=[],labels=[]
+ const points=new Map()
+ function key206(app,ip){return JSON.stringify([layout,tracing,app,ip])}
+ function point206(app,ip,fallback,size){
+  const key=key206(app,ip),saved=pinned206.get(key)
+  const pt=saved?[saved[0]*w,saved[1]*h]:fallback
+  clamp206(pt,w,h,size)
+  points.set(key,pt);return pt
+ }
+ function curve206(a,b){
+  return layout==='tree'?('M'+a+' C'+a[0]+','+(a[1]+b[1])/2+' '+b[0]+','+(a[1]+b[1])/2+' '+b):link({source:a,target:b})
+ }
+ function dragNode(el,app,ip,size){
+  if(!arranging206)return
+  const key=key206(app,ip),pt=points.get(key)
+  el.onclick=e=>e.preventDefault()
+  el.title='Drag to move · arrow keys move 12 px'
+  function place(x,y){
+   pt[0]=x;pt[1]=y;clamp206(pt,w,h,size)
+   pinned206.set(key,[pt[0]/w,pt[1]/h])
+   if(pinned206.size>500)pinned206.delete(pinned206.keys().next().value)
+   el.style.left=pt[0]+'px';el.style.top=pt[1]+'px'
+   for(const r of routes){
+    if(r.a!==pt&&r.b!==pt)continue
+    const curve=curve206(r.a,r.b)
+    r.path.setAttribute('d',curve);r.pulse.setAttribute('d',curve)
+   }
+  }
+  el.onkeydown=e=>{
+   const delta={ArrowLeft:[-12,0],ArrowRight:[12,0],ArrowDown:[0,12],ArrowUp:[0,-12]}[e.key]
+   if(delta){e.preventDefault();place(pt[0]+delta[0],pt[1]+delta[1])}
+  }
+  el.onpointerdown=e=>{
+   if(e.button!==0||drag206)return
+   el.setPointerCapture(e.pointerId)
+   drag206={el,id:e.pointerId,x:e.clientX-pt[0],y:e.clientY-pt[1]}
+  }
+  el.onpointermove=e=>{
+   if(drag206?.el===el&&drag206.id===e.pointerId)place(e.clientX-drag206.x,e.clientY-drag206.y)
+  }
+  el.onpointerup=el.onpointercancel=el.onlostpointercapture=()=>{if(drag206?.el===el)drag206=null}
+ }
  function edge(a,b,app,ip){
   const path=document.createElementNS(svg.namespaceURI,'path')
-  const d204=layout==='tree'?('M'+a+' C'+a[0]+','+(a[1]+b[1])/2+' '+b[0]+','+(a[1]+b[1])/2+' '+b):link({source:a,target:b})
+  const d204=curve206(a,b)
   path.setAttribute('d',d204);path.setAttribute('pathLength','100')
   if(ip&&reference15&&addedPeers15.has(ip))path.classList.add('added16')
   path.dataset.app20=app;path.dataset.peer20=ip||''
@@ -439,7 +520,7 @@ function topology(){
     else if(!old)part.animate([{opacity:0},{}],{duration:350})
    }
   }
-  svg.append(path,pulse);routes.push({app,ip,path,pulse})
+  svg.append(path,pulse);routes.push({app,ip,path,pulse,a,b})
  }
  function highlight(el,app,ip){
   el.dataset.key17=JSON.stringify([app,ip,'node']);labels.push({el,app,ip})
@@ -473,20 +554,21 @@ function topology(){
   }
  }
  const geo=positions204(layout,w,h,apps.length,peers.length)
+ const peerPoints=peers.map((ip,i)=>point206(null,ip,geo.peer(i),geo.peerSize))
  node(make('div','Host','hostnode'),...geo.host,geo.hostSize)
  visible.forEach(([name,count,keys],i)=>{
-  const pt=geo.app(i),el=make('button',name+' · '+count,'appnode')
+  const pt=point206(name,null,geo.app(i),geo.appSize),el=make('button',name+' · '+count,'appnode')
   el.title=name+' · Show current sockets'
   el.onclick=()=>{opened.add(name);$('appquery').value=name;switchTo(5)}
-  highlight(el,name,null);node(el,...pt,geo.appSize);edge(geo.host,pt,name,null)
-  for(const key of keys)edge(pt,geo.peer(peers.indexOf(key)),name,key)
+  highlight(el,name,null);node(el,...pt,geo.appSize);edge(geo.host,pt,name,null);dragNode(el,name,null,geo.appSize)
+  for(const key of keys)edge(pt,peerPoints[peers.indexOf(key)],name,key)
  })
  peers.forEach((ip,i)=>{
   const el=ipButton(ip);highlight(el,null,ip)
   const ports=[...new Set(rows.filter(r=>r[4]===ip).map(r=>r[5]))]
   el.title=ip+' · TCP ports '+ports.join(', ');el.setAttribute('aria-label',el.title)
   el.textContent=ip+' :'+ports[0]+(ports.length>1?' +'+(ports.length-1):'')
-  node(el,...geo.peer(i),geo.peerSize)
+  node(el,...peerPoints[i],geo.peerSize);dragNode(el,null,ip,geo.peerSize)
  })
  pulse20()
 }
@@ -800,4 +882,10 @@ function positions204(layout,w,h,na,np){
  if(layout==='tree')return {...standard,host:[.5*w,26],hostSize:.17*w,app:i=>pair(i,na,.28,54,h*.5),peer:i=>pair(i,np,.26,h*.5+15,h),appSize:.36*w,peerSize:.425*w}
  const mirror=layout==='mirror',split=layout==='split'&&w>650
  return {...standard,host:[w*(mirror?.91:.09),h/2],hostSize:.17*w,appSize:.26*w,peerSize:w*(split?.2:.34),app:i=>[w*(mirror?.59:.41),pos(i,na)],peer:i=>split?pair(i,np,.12).map((v,j)=>j?v:w*(i%2?.89:.65)):[w*(mirror?.18:.82),pos(i,np)]}
+}
+
+function clamp206(point,w,h,size){
+ point[0]=Math.max(size/2,Math.min(w-size/2,point[0]))
+ point[1]=Math.max(22,Math.min(h-22,point[1]))
+ return point
 }
