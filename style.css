@@ -605,3 +605,14 @@ body[data-theme=light] #desk #edge10{background:#e4eaf1}
 .http204[data-family="4"] b{color:#ffb579}
 .http204[data-family="5"] b{color:#ff7884}
 @media(max-width:590px){.http204{grid-template-columns:1fr 1.5fr}}
+
+#link205:not([hidden]){display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:10px 16px;position:fixed;z-index:3000;bottom:20px;left:50%;transform:translateX(-50%);width:max-content;max-width:94vw;padding:14px 18px;color:#f8f4f0;background:#211e20;border:1px solid #fa975c66;border-radius:14px;box-shadow:0 12px 32px #0004;font:14px/1.5 'Segoe UI',sans-serif}
+#link205 strong,#link205 a{color:#ffac7b}
+#link205 button{background:#ff995c;color:#25150a;font-weight:700}
+
+#client205{margin:18px 0}
+.metrics205{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(155px,100%),1fr));gap:10px;margin-top:16px}
+.metrics205>div{padding:16px;border-radius:12px;background:#9094a113;font-size:13px}
+.metrics205 strong{display:block;font-size:clamp(18px,2vw,24px);margin-top:8px;color:#ffab77}
+.metrics205>div:nth-child(2) strong{color:#79c7fc}
+.metrics205>div:last-child strong{color:#73d8b4}

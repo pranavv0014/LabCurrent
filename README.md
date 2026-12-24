@@ -4,7 +4,7 @@
 
 **A local Windows network monitor for investigating unexpected traffic.**
 
-V20.3.1 development preview · Windows x64 · [MIT license](LICENSE)
+V20.3.2 development preview · Windows x64 · [MIT license](LICENSE)
 
 Start with a traffic spike, find which applications and peers were connected around that time, then compare the anomaly score with an earlier reading. LabCurrent combines a Python collector, local Isolation Forest model, SQLite and a browser or WebView2 dashboard. No hosted AI service or cloud account is required.
 
@@ -18,6 +18,12 @@ Start with a traffic spike, find which applications and peers were connected aro
 2. In **Firewall**, select a protocol and compare source and destination ports. Blocked events stop at the decision gate. Open the local IIS viewer for methods and HTTP response codes from a separate W3C log.
 3. Open **Topology** to follow application-to-peer links, compare past snapshots or try the mirrored and two-column layouts. The graph represents observed TCP sockets. UDP bindings do not identify remote peers.
 4. Choose **Replay scores**, pause on a peak and **Pin baseline**. Select a second reading to compare scores and inspect which input most affected the model. Capture your conclusion in **Incidents**.
+
+## Check the dashboard connection
+
+Open **Resources → Browser diagnostics** for the 95th percentile of local API and JavaScript UI update times over the latest 60 visible refreshes in this tab. The reconnect counter records successful recovery after failed requests. Use the five-second rendering check to measure frame callbacks separately.
+
+If the service stops, the dashboard labels retained readings and retries automatically. Choose **Retry now** to reconnect sooner. If the preview has exited after inactivity, start it again before reloading. Keep viewer and operator keys out of public issues and screenshots.
 
 ## Investigate without losing your place
 

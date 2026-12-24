@@ -253,10 +253,23 @@ $('again').onclick=()=>{
  setupFlow(now)
 }
 for(const id of ['proto','direction','port204','mode','find'])$(id).oninput=()=>traffic(true)
-if(reduced.matches)$('again').hidden=true
+function syncMotion205(){
+ $('again').hidden=reduced.matches
+ $('motion').disabled=reduced.matches
+ $('motion').textContent=reduced.matches?'Motion reduced':mapStopped?'Start motion':'Pause motion'
+ if(reduced.matches){
+  if(animationId)cancelAnimationFrame(animationId)
+  animationId=0
+  if(replayEnd)resume()
+  if(scene&&tab===3)paint(performance.now())
+ }else wakeFlow()
+}
 window.addEventListener('resize',()=>{if(frozen&&tab===3)setupFlow(pausedAt)})
-document.addEventListener('visibilitychange',wakeFlow)
-let selectedIP='',mapStopped=reduced.matches
+document.addEventListener('visibilitychange',()=>{
+ if(document.hidden){stopPlay();if(animationId)cancelAnimationFrame(animationId);animationId=0}
+ else wakeFlow()
+})
+let selectedIP='',mapStopped=false
 const opened=new Set()
 function make(tag,text,cls){
  const el=document.createElement(tag)
@@ -361,7 +374,7 @@ $('motion').textContent=mapStopped?'Start motion':'Pause motion'
 $('motion').onclick=()=>{
  mapStopped=!mapStopped
  $('motion').textContent=mapStopped?'Start motion':'Pause motion'
- $('map').classList.toggle('still',mapStopped)
+ motion16()
 }
 let lastMap=''
 function topology(){

@@ -43,3 +43,8 @@ const items=[0,1,2,3,4]
 move(items,0,1);assert.deepEqual(items,[1,0,2,3,4])
 move(items,1,-1);move(items,0,-1);assert.deepEqual(items,[0,1,2,3,4])
 console.log('Widget moves and boundaries passed')
+
+const p95=eval(ui.slice(ui.indexOf('function p95205'),ui.indexOf('function update205'))+';p95205')
+assert.equal(p95([5]),5)
+assert.equal(p95(Array.from({length:60},(_,i)=>60-i)),57)
+console.log('Browser latency percentile passed')

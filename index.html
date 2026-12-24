@@ -1,6 +1,7 @@
 <!doctype html>
 <html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>LabCurrent 20.3.1 · Network monitor</title><link rel="stylesheet" href="/style.css">
+<title>LabCurrent 20.3.2 · Network monitor</title><link rel="stylesheet" href="/style.css">
+<aside id="link205" role="status"><strong>LabCurrent</strong><span id="linkText205">Connecting to the local monitor…</span><button id="retry205" hidden>Retry now</button><a id="reload205" href="/">Reload</a></aside>
 <form id="login" hidden>
 <div class="art"><canvas id="ribbon" aria-hidden="true"></canvas><div class="word"><i></i>LabCurrent</div><div class="local">NETWORK OBSERVATORY　 /　 20</div></div>
 <div class="access"><div class="kicker">PRIVATE WORKSPACE　/　20</div><h1>Welcome back</h1>
@@ -60,7 +61,9 @@
 <p id="window19"></p><div id="progress19"><i></i></div><div class="flex"><small>Start</small><small>24 h</small><small>48 h</small><small>72 h</small></div>
 <div id="metrics19"></div><p id="power19"></p><p id="quality19"></p>
 <small>Service statistics include the upgrade interval. Battery change is for the whole laptop. Samples more than 45 seconds apart break the discharge comparison.</small>
-</article><h2>Collector health</h2><div id="checks"></div><p id="advice"></p><p>LabCurrent Python service · last 90 readings · excludes browser and native helper</p><div id="gauges"></div><p id="usageTime"></p><button id="bench18">Measure rendering · 5 seconds</button><p id="result18" role="status"></p><article id="prof11"><h2>Response preparation</h2><p>Latest 360 dashboard requests since startup · server snapshot time only</p><table><thead><tr><th>View</th><th>Requests</th><th>Median ms</th><th>95th percentile ms</th></tr></thead><tbody id="times11"></tbody></table></article></div>
+</article><h2>Collector health</h2><div id="checks"></div><p id="advice"></p><p>LabCurrent Python service · last 90 readings · excludes browser and native helper</p><div id="gauges"></div><p id="usageTime"></p><article id="client205"><div class="flex"><h2>Browser diagnostics</h2><small id="samples205">Waiting for visible updates</small></div>
+<div class="metrics205"><div>Local API · p95<strong id="net205">—</strong></div><div>UI update · p95<strong id="paint205">—</strong></div><div>Reconnects<strong id="retries205">0</strong></div></div>
+<p id="mode205"></p><small>Visible dashboard updates in this tab. API time includes JSON decoding. UI time excludes final screen painting and animation.</small><p></p><button id="bench18">Measure rendering · 5 seconds</button><p id="result18" role="status"></p></article><article id="prof11"><h2>Response preparation</h2><p>Latest 360 dashboard requests since startup · server snapshot time only</p><table><thead><tr><th>View</th><th>Requests</th><th>Median ms</th><th>95th percentile ms</th></tr></thead><tbody id="times11"></tbody></table></article></div>
 <div id="breakdown" hidden><p id="scope"></p><div id="charts"></div></div>
 <div id="apps" hidden><article id="meter"><div class="flex"><h2>Application bandwidth</h2><small id="rateStatus"></small></div><p>Windows TCP + UDP · KiB/s · Loopback excluded</p><div id="rates"></div></article><article id="appHistory20"><div class="flex"><h2>Bandwidth history</h2><select aria-label="Application history" id="app20"></select></div>
 <div class="tools"><select id="histSpan20" aria-label="History window"><option value="120">Last 2 minutes</option><option value="600">Last 10 minutes</option><option value="3600">Last hour</option></select><label><input type="checkbox" id="protocol20"> Compare TCP and UDP</label></div><p id="rateSummary20"></p><canvas id="ratesChart20" aria-label="Application download and upload sampled rates"></canvas><p id="legend20"></p></article>
@@ -90,7 +93,3 @@
 <article><h2>Collectors & devices</h2><div id="feeds"></div><p>UDP 1514 listens on this computer. Windows firewall and SNMP trap records appear as new lines arrive in their local logs.</p></article></div>
 <footer class="flex"><span>Telemetry · 24 h / 2,000 events · Incidents retained</span><span id="stamp"></span></footer>
 </main><script src="/vendor.js"></script><script src="/ui.js"></script><script src="/flow.js"></script></html>
-
-
-
-

@@ -159,6 +159,7 @@ function render(){
 }
 function switchTo(i){
  if(i!==0)stop202()
+ if(tab===3&&i!==3&&replayEnd)resume()
  if(tab===6&&i!==6){stopPlay();if($('topology').classList.contains('tracing'))leave14()}
  $('view202').value=String(i)
  $('menu202').setAttribute('aria-expanded','false')
@@ -204,30 +205,79 @@ $('save').onclick=()=>{
  a.href=URL.createObjectURL(new Blob([lines.join('\n')],{type:'text/csv'}))
  a.download=(tab===7?'traffic-':'labcurrent-')+span()+'s.csv';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000)
 }
+const timing205=[]
+let retries205=0,offline205=false
+function p95205(values){
+ const sorted=[...values].sort((a,b)=>a-b)
+ return sorted[Math.ceil(sorted.length*.95)-1]
+}
+function update205(network,ui){
+ timing205.push([network,ui])
+ if(timing205.length>60)timing205.shift()
+ if(tab!==9)return
+ $('samples205').textContent=timing205.length+' / 60 recent updates'
+ $('net205').textContent=p95205(timing205.map(r=>r[0])).toFixed(1)+' ms'
+ $('paint205').textContent=p95205(timing205.map(r=>r[1])).toFixed(1)+' ms'
+ $('retries205').textContent=String(retries205)
+ $('mode205').textContent=(reduced.matches?'Reduced motion':eco203()?'Battery saver':'Standard motion')+' · '+(eco203()?4:2)+' s display refresh · '+(data.last?'Latest sample '+clock(data.last[0]):'Collecting')
+}
+let failures205=0,flight205
+function recover205(kind){
+ const box=$('link205')
+ box.hidden=!kind
+ $('retry205').hidden=!kind
+ if(!kind){failures205=0;return}
+ $('linkText205').textContent=kind==='render'?'Display interrupted. Retry or reload the dashboard.':
+   'Monitor unavailable. '+(data?'Showing last received data. ':'')+'Retrying automatically.'
+ $('live').classList.remove('fresh')
+ $('live').textContent=kind==='render'?'○ Display error':'○ Disconnected'
+}
+$('retry205').onclick=()=>tick()
 async function tick(){
  clearTimeout(timer);const id=++request
+ flight205?.abort()
+ const controller=flight205=new AbortController()
+ const timeout=setTimeout(()=>controller.abort(),8000)
+ const started205=performance.now()
+ let phase='network'
  try{
-  const res=await fetch('/data?span='+span()+'&view='+views[tab]+($('inspector').open?'&inspect=1':''),{signal:AbortSignal.timeout(8000)})
+  const res=await fetch('/data?span='+span()+'&view='+views[tab]+($('inspector').open?'&inspect=1':''),{signal:controller.signal})
   if(id!==request)return
-  if(res.status===401){if(data){location.reload();return}visible(false);return}
+  if(res.status===401){recover205(null);if(data){location.reload();return}visible(false);return}
   if(!res.ok)throw Error('Unavailable')
-  visible(true)
   const next=await res.json();if(id!==request)return
+  const got205=performance.now()
+  if(offline205){retries205++;offline205=false}
+  phase='render'
+  visible(true)
   data=next
   $('save').disabled=false
   $('live').textContent=!data.last?'Starting':Date.now()/1000-data.last[0]<8?(eco203()?'● Live · 4 s':'● Live · 2 s'):'○ Stale'
   $('live').classList.toggle('fresh',$('live').textContent.startsWith('●'))
   document.body.classList.toggle('eco203',eco203())
   $('budget203').textContent=eco203()?'Saver · 15 fps limit · 4 s display':'Standard · 30 fps limit · 2 s display'
-  if(!document.hidden)render()
+  if(!document.hidden){render();update205(got205-started205,performance.now()-got205)}
+  recover205(null)
 
   const newest=data.review
-  if(alerts&&seen&&newest&&newest>seen)new Notification('LabCurrent',{body:'An unusual sample needs review.'})
+  if(alerts&&seen&&newest&&newest>seen){
+   try{new Notification('LabCurrent',{body:'An unusual sample needs review.'})}
+   catch{alerts=false;$('notify').textContent='Desktop alerts unavailable'}
+  }
   seen=Math.max(seen||0,data.last?.[0]||0)
- }catch(e){if(id===request){$('live').classList.remove('fresh');$('live').textContent='○ Disconnected'};console.error(e)}
- if(id===request)timer=setTimeout(tick,document.hidden?(alerts?5000:30000):eco203()?4000:2000)
+ }catch(e){
+  if(id!==request)return
+  if(phase==='network')offline205=true
+  failures205=Math.min(4,failures205+1)
+  recover205(phase)
+  if(phase==='render')console.error(e)
+ }finally{
+  clearTimeout(timeout)
+  if(id===request)flight205=null
+ }
+ if(id===request)timer=setTimeout(tick,document.hidden?(alerts?5000:30000):failures205?1000*2**failures205:eco203()?4000:2000)
 }
-document.addEventListener('visibilitychange',()=>{if(!document.hidden&&data)tick()})
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&(data||failures205))tick()})
 window.onresize=render;$('range').onchange=()=>{page=0;tick()};window.addEventListener("load",()=>switchTo(0))
 
 async function post(path,body){
@@ -966,6 +1016,7 @@ function settings20(){
  $('motion20').disabled=osMotion.matches
  $('motion20').setAttribute('aria-pressed',String(reduced.matches))
  motion16()
+ syncMotion205()
  if(data)render()
 }
 $('theme20').onchange=e=>{localStorage.setItem('lc20.theme',e.target.value);settings20()}

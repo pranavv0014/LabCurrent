@@ -1,5 +1,12 @@
 # LabCurrent · V1 through V18
 
+## V20.3.2 · Dashboard recovery and diagnostics
+
+- Added a startup status, retry action and automatic reconnect with bounded delays.
+- Isolated notification failures from connection state. Superseded requests now cancel on navigation.
+- Added browser latency, reconnect and motion diagnostics to Resources.
+- Fixed stuck firewall replay controls when reducing motion. Stopped background topology playback.
+
 ## V20.3.1 · Investigation and flow
 
 - Kept workspace navigation and Close visible while reading evidence. Added minute filters, grouped duplicate endpoints and separated review controls.
