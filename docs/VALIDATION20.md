@@ -14,3 +14,15 @@ Keep 0.65 for now. Both results show poor CPU-only discrimination. Five-minute c
 ## Repeated anomaly indicator
 
 An exploratory comparison on the same four previously evaluated NAB CPU traces gave 329 true positives, 649 false positives, 822 missed points and 14,088 true negatives using two crossings in five samples. Precision was 33.6%, recall 28.6%, F1 0.309. The raw threshold yielded 30.9%, 26.1% and 0.283. Multiple rules were compared on these traces. Validate again on fresh data before changing alerts. Five-minute CPU samples and two-second desktop measurements cover different time spans. No attack accuracy is implied.
+
+## V21.1 release verification
+
+The fixed rules were evaluated on three additional NAB traces outside the eight EC2 traces above. Use the [pinned NAB source](https://github.com/numenta/NAB/tree/ea702d75cc2258d9d7dd35ca8e5e2539d71f3140) and run `python verify_release.py PATH_TO_NAB` from this repository. The script reads two RDS CPU series and the ASG misconfiguration CPU series. It discards 60 warm-up readings per file and resets the five-sample window between files.
+
+| Rule | TP | FP | FN | TN | Precision | Recall | F1 |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| Single at 0.65 | 323 | 1435 | 1980 | 22196 | 18.37% | 14.03% | 0.159 |
+| Two of five at 0.65 | 343 | 714 | 1960 | 22917 | 32.45% | 14.89% | 0.204 |
+| Two of five at 0.70 | 240 | 189 | 2063 | 23442 | 55.94% | 10.42% | 0.176 |
+
+These are pointwise results over 25,934 observations. Repetition had the highest F1. Priority helped order reviews but missed most labelled observations. The score is not an attack probability. Network detection accuracy requires independently reviewed host data.

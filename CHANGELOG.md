@@ -1,5 +1,11 @@
 # LabCurrent · Version history
 
+## V21.1 release verification
+
+- Sort firewall records by event time with a stable same-second ID tie break. Recover from event ID resets and skip zero-size canvases.
+- Keep paused firewall scenes intact across tab visibility changes. Resume when leaving the firewall view.
+- Added a reproducible evaluation on three additional CPU traces in [model validation](docs/VALIDATION20.md).
+
 ## V21.1 · Review priority and background resource use
 
 - Highlight stronger repeated scores while preserving existing review events. On the previously examined CPU benchmark split, priority alone flagged 280 true positives and 359 false positives, missing 871 labelled readings. Precision reached 43.82% and recall fell to 24.33%. This exploratory comparison used the same data for multiple choices. Independent Windows network labels are still needed.

@@ -177,7 +177,7 @@ function render(){
 }
 function switchTo(i){
  if(i!==0)stop202()
- if(tab===3&&i!==3&&replayEnd)resume()
+ if(tab===3&&i!==3&&frozen)resume()
  if(tab===6&&i!==6){stopPlay();if($('topology').classList.contains('tracing'))leave14()}
  $('view202').value=String(i)
  $('menu202').setAttribute('aria-expanded','false')
@@ -281,6 +281,7 @@ async function tick(){
   if(!res.ok)throw Error('Unavailable')
   const next=await res.json();if(id!==request)return
   if(background){
+   if(!document.hidden){wake208();return}
    notify211(next.review)
    timer=setTimeout(tick,5000)
    return
@@ -322,7 +323,8 @@ function wake208(){
   if(!data&&!failures205)return
   stop207();stop202();stopPlay()
   if(replayEnd)resume()
-  paths=[];scene=null;lastMap='';old20=null
+  if(!frozen){paths=[];scene=null}
+  lastMap='';old20=null
   if(!document.hidden)tick()
  },180)
 }

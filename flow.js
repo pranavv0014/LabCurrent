@@ -1,7 +1,10 @@
 let frozen=false,packets=[],paths=[],lastId=0,frame=0
 const colors={TCP:'#ff965d',UDP:'#74c8ff',ICMP:'#c6a1ff',ICMPv6:'#99ddff',GRE:'#ffce6b',ESP:'#6be0bc',AH:'#f49acc',SCTP:'#e4cf7f',Other:'#df94ff'}
+function decisionOrder211(a,b){
+ return b.t-a.t||b.id-a.id
+}
 function traffic(reset=false){
- if(!data||frozen||data.view!=='firewall')return
+ if(!data?.last||frozen||data.view!=='firewall')return
  const end=data.last[0],query=$('find').value.toLowerCase()
  packets=[]
  const exact=$('port204').value
@@ -25,6 +28,8 @@ function traffic(reset=false){
   if(!portMatch)continue
   packets.push({id,t,action,text,src:ip(a),dst:ip(b),port,protocol,sport:a.split(":").pop(),color:colors[protocol]||colors.Other})
  }
+ // A rotated log can arrive late. Order the display by event time, not insert order.
+ packets.sort(decisionOrder211)
  paintPorts207(ports207,exact)
  bands202($('protocol202'),[...bins202].sort((a,b)=>b[1]-a[1]),true)
  const recent=packets.filter(p=>end-p.t<60),ports=new Map()
@@ -82,8 +87,10 @@ function traffic(reset=false){
  }
  const now=performance.now()
  if(reset){paths=[];slots=[[],[]]}
- const fresh=packets.filter(p=>p.id>lastId&&end-p.t<=6).slice(0,eco203()?24:60).reverse()
- lastId=Math.max(lastId,data.events[0]?.[0]||0)
+ const high=data.events[0]?.[0]||0
+ if(high&&high<lastId)lastId=0
+ const fresh=packets.filter(p=>p.id>lastId&&end-p.t<=6&&p.t<=end+5).slice(0,eco203()?24:60).reverse()
+ lastId=Math.max(lastId,high)
  fresh.forEach((p,i)=>paths.push({...p,start:now+i*1650/fresh.length}))
  setupFlow(now)
 }
@@ -103,7 +110,7 @@ function layout(values,old,n){
 function setupFlow(now){
  wakeFlow()
  const c=$('flow'),w=c.clientWidth,h=c.clientHeight
- if(!w)return
+ if(!w||h<56)return
  const d=Math.min(devicePixelRatio,eco203()?1:2),ctx=c.getContext('2d')
  if(c.width!==Math.round(w*d)||c.height!==Math.round(h*d)){c.width=Math.round(w*d);c.height=Math.round(h*d)}
  ctx.setTransform(d,0,0,d,0,0)
@@ -264,7 +271,7 @@ function paint(now){
 }
 let animationId=0
 function wakeFlow(){
- if(!animationId&&!reduced.matches&&tab===3&&!document.hidden&&(paths.length||replayEnd))animationId=requestAnimationFrame(animate)
+ if((!frozen||replayEnd)&&!animationId&&!reduced.matches&&tab===3&&!document.hidden&&(paths.length||replayEnd))animationId=requestAnimationFrame(animate)
 }
 function animate(now){
  animationId=0
@@ -319,7 +326,7 @@ function syncMotion205(){
 window.addEventListener('resize',()=>{if(frozen&&tab===3)setupFlow(pausedAt)})
 document.addEventListener('visibilitychange',()=>{
  if(document.hidden){stopPlay();if(animationId)cancelAnimationFrame(animationId);animationId=0}
- else wakeFlow()
+ else if(frozen&&!replayEnd&&tab===3)setupFlow(pausedAt)
 })
 let selectedIP='',mapStopped=false
 const opened=new Set()
