@@ -4,7 +4,7 @@
 
 **A local Windows network monitor for investigating unexpected traffic.**
 
-V20.5 · desktop update · Windows x64 · [MIT license](LICENSE)
+V20.6 · desktop update · Windows x64 · [MIT license](LICENSE)
 
 Start with a traffic spike, find which applications and peers were connected around that time, then compare the anomaly score with an earlier reading. LabCurrent combines a Python collector, local Isolation Forest model, SQLite and a browser or WebView2 dashboard. No hosted AI service or cloud account is required.
 
@@ -19,7 +19,9 @@ Start with a traffic spike, find which applications and peers were connected aro
 3. Open **Topology** to follow application-to-peer links, compare past snapshots or try the mirrored and two-column layouts. The graph represents observed TCP sockets. UDP bindings do not identify remote peers.
 4. Choose **Replay scores**, pause on a peak and **Pin baseline**. Select a second reading to compare scores and inspect which input most affected the model. Capture your conclusion in **Incidents**.
 
-## V20.5 on Windows
+## V20.6 on Windows
+
+After standby, LabCurrent resets rate baselines and warms up anomaly scoring again. Check Resources for recovery details. Windows may reset permissions on a replacement firewall log. Use Repair firewall access in the desktop menu and approve the Windows prompt to grant your account read access to that file. Events already removed by Windows cannot be reconstructed.
 
 The desktop shell uses WebView2 and the local service on port 8765. Open in browser launches the same dashboard in the system browser. Navigation failures retry up to three times. A renderer exit triggers a reload. The local display.touch file records only a UTC timestamp and the last ready screen.
 

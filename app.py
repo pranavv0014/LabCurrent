@@ -110,11 +110,17 @@ def signal20(db,t):
     return dict(active=persistent20(scores),hits=sum(x>=.65 for x in scores),total=len(scores))
 
 battery203=None
+recovery208={'last_gap':0,'resumed':0,'rotations':0,'restored':0}
+
+def sampling_gap208(monotonic_delta,wall_delta):
+    return max(monotonic_delta,wall_delta)>15 or monotonic_delta<=0 or wall_delta<0
+
 def collect():
     global learning, explanations, battery203
     alert_at=0
     prev = psutil.net_io_counters()[:2]
     last = time.monotonic()
+    wall = time.time()
     psutil.cpu_percent()
     history = []
     model = None
@@ -128,6 +134,15 @@ def collect():
             except (AttributeError, OSError, psutil.Error):battery203=None
         current = psutil.net_io_counters()[:2]
         now = time.monotonic()
+        current_wall=time.time()
+        delta=current_wall-wall
+        wall=current_wall
+        if sampling_gap208(now-last,delta):
+            recovery208.update(last_gap=round(max(now-last,delta)),resumed=int(wall))
+            prev,last=current,now
+            psutil.cpu_percent()
+            history=[];count=0;model=None;learning=0;explanations=[]
+            continue
         tx,rx = rates(prev,current,now-last)
         prev,last = current,now
         row = [rx,tx,psutil.cpu_percent(),psutil.virtual_memory().percent]
@@ -339,7 +354,7 @@ def record_batch(batch):
     if not batch:return
     now=int(time.time())
     with connect() as db:
-        db.executemany('insert into events(t,kind,detail,source) values(?,?,?,?)',[(now,k,m[:400],s) for k,m,s in batch])
+        db.executemany('insert into events(t,kind,detail,source) values(?,?,?,?)',[(r[3] if len(r)>3 else now,r[0],r[1][:400],r[2]) for r in batch])
         db.execute('delete from events where rowid <= (select max(rowid)-2000 from events)')
 
 def firewall(line):
@@ -351,42 +366,69 @@ def firewall(line):
     if src==dst=='127.0.0.1' and dp=='8765':return None
     return classify(action),f'{proto}  {src}:{sp} → {dst}:{dp} {direction}'
 
+def firewall_time208(line,now):
+    try:
+        stamp=int(time.mktime(time.strptime(line[:19],'%Y-%m-%d %H:%M:%S')))
+        return stamp if stamp<=now+5 else None
+    except (ValueError,OSError,OverflowError):
+        return None
+
 def tail(path,source):
-    pos=None
-    identity=None
+    pos=identity=None
+    signature=b''
+    delayed=False
+    is_fire=source=='Firewall'
     while True:
+        pause=2
         try:
             batch=[]
             with path.open('rb') as f:
                 stat=os.fstat(f.fileno())
                 current=(stat.st_dev,stat.st_ino)
-                if pos is None:
-                    pos=stat.st_size
-                elif identity!=current or stat.st_size<pos:
-                    pos=0
-                identity=current
-                start=pos
-                f.seek(pos)
-                for _ in range(100):
+                offset=pos
+                rotated=False
+                if offset is None:
+                    offset=0 if delayed and is_fire else stat.st_size
+                elif current!=identity or stat.st_size<offset:
+                    rotated=True
+                elif signature:
+                    f.seek(offset-len(signature))
+                    rotated=f.read(len(signature))!=signature
+                if rotated:offset=0
+                f.seek(offset)
+                now=int(time.time())
+                for _ in range(250):
                     raw=f.readline(8192)
-                    if not raw.endswith(b'\n') and len(raw)<8192:
-                        break
-                    pos=f.tell()
+                    if not raw.endswith(b'\n') and len(raw)<8192:break
+                    offset=f.tell()
                     line=raw.decode(errors='replace').strip()
-                    event=firewall(line) if source=='Firewall' else ('Trap',line)
-                    if event and line:
-                        batch.append((*event,source))
+                    if is_fire:
+                        event=firewall(line)
+                        stamp=firewall_time208(line,now) if event else None
+                        if stamp is not None and stamp>=now-86400:
+                            batch.append((*event,source,stamp))
+                    elif line:batch.append(('Trap',line,source))
+                else:pause=.1
+                f.seek(max(0,offset-64))
+                marker=f.read(min(64,offset))
             record_batch(batch)
-            status[source]='Listening'
+            pos,identity,signature=offset,current,marker
+            if is_fire and rotated:recovery208['rotations']+=1
+            if is_fire and delayed:recovery208['restored']=int(time.time())
+            delayed=False
+            status[source]='Catching up' if pause<1 else 'Listening'
         except sqlite3.Error:
-            pos=start
             status[source]='Database busy'
         except FileNotFoundError:
+            delayed=True
             status[source]='Log unavailable'
-            # Preserve position through temporary disappearance.
+        except PermissionError:
+            delayed=True
+            status[source]='Read permission required'
         except OSError:
+            delayed=True
             status[source]='Cannot read log'
-        time.sleep(2)
+        time.sleep(pause)
 
 def poll():
     # Net-SNMP reads authPriv credentials from the user's local configuration.
@@ -810,13 +852,20 @@ def snapshot(span,view='all',inspect=False):
         context=signal20(db,last[0]) if last and (full or view=="overview") else {}
     traffic=traffic_summary(events) if full or view=='analysis' else {}
     if view=='analysis' and not inspect:events=[]
-    return dict(battery203=battery203,signal20=context,extra=extra,view=view,alerts=alerts,counts=counts,health=diagnostics(last),evaluation=evaluation_data,pending=pending,urgent=urgent,trail=trail,usage=usage.copy() if view=="resources" else [],review=review,capped=count>=2000,rates=rate_state if full or view in ('apps','topology','overview') else {},
+    return dict(recovery208=recovery208.copy(),battery203=battery203,signal20=context,extra=extra,view=view,alerts=alerts,counts=counts,health=diagnostics(last),evaluation=evaluation_data,pending=pending,urgent=urgent,trail=trail,usage=usage.copy() if view=="resources" else [],review=review,capped=count>=2000,rates=rate_state if full or view in ('apps','topology','overview') else {},
         traffic=traffic,activity=activity if full or inspect or view in ('apps','topology','firewall','analysis') else {},
         incidents=tickets,analysis=explanations if full or view=='overview' else [],samples=rows,last=last,events=events,
         stats=metrics,drive=ROOT.anchor,learning=learning,status=status.copy(),devices=devices if full or view=='sources' else [],
         interfaces=inventory() if full or view=='sources' else [],host=socket.gethostname())
 
 class Handler(BaseHTTPRequestHandler):
+    def handle(self):
+        try:
+            super().handle()
+        except (ConnectionResetError,ConnectionAbortedError,BrokenPipeError):
+            # A tab switched views or disconnected while this response was in flight.
+            return
+
     server_version='LabCurrent'
     sys_version=''
     def setup(self):

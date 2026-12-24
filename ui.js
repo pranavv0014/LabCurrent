@@ -141,7 +141,7 @@ function render(){
  if(!data?.last||data.view!==views[tab])return
  $('host').textContent=data.host+(location.port==='8770'?'  /  V20 PREVIEW':'  /  LOCAL HOST')
  $('stamp').textContent='Updated '+clock(data.last[0])+' · '+(span()>1800?'Bucket averages':'2 s sampling')
- $('repair20').hidden=data.status?.Firewall!=='Cannot read log'
+ $('repair20').hidden=!['Cannot read log','Read permission required'].includes(data.status?.Firewall)
  const signal=$('signal20'),state=data.signal20
  signal.hidden=tab!==0||!state?.total
  if(!signal.hidden){
@@ -304,7 +304,27 @@ async function tick(){
  }
  if(id===request)timer=setTimeout(tick,document.hidden?(alerts?5000:30000):failures205?1000*2**failures205:eco203()?4000:2000)
 }
-document.addEventListener('visibilitychange',()=>{if(!document.hidden&&(data||failures205))tick()})
+let wakeTimer208,wall208=Date.now()
+function wake208(){
+ clearTimeout(wakeTimer208)
+ wakeTimer208=setTimeout(()=>{
+  wall208=Date.now()
+  if(!data&&!failures205)return
+  stop207();stop202();stopPlay()
+  if(replayEnd)resume()
+  paths=[];scene=null;lastMap='';old20=null
+  if(!document.hidden)tick()
+ },180)
+}
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)wake208()})
+window.addEventListener('pageshow',e=>{if(e.persisted)wake208()})
+window.addEventListener('online',wake208)
+window.chrome?.webview?.addEventListener('message',e=>{if(e.data==='resume')wake208()})
+setInterval(()=>{
+ const now=Date.now(),gap=now-wall208
+ wall208=now
+ if(!document.hidden&&(gap>15000||gap<0))wake208()
+},5000)
 window.onresize=render;$('range').onchange=()=>{page=0;tick()};window.addEventListener("load",()=>switchTo(0))
 
 async function post(path,body){
@@ -496,6 +516,10 @@ function drawTrail(){
 }
 function drawUsage(){
  study19(data.extra.study)
+ const rec=data.recovery208||{},study=data.extra.study
+ $('gap208').textContent=rec.resumed?'Last sampling interruption · '+rec.last_gap+' s · '+clock(rec.resumed)+' · '+(data.learning<60?'Rebuilding baseline':'Sampling resumed'):'No long sampling interruptions since collector start.'
+ $('rotation208').textContent='Firewall · '+data.status.Firewall+' · '+(rec.rotations||0)+' rotations this session'+(rec.restored?' · Readable again at '+clock(rec.restored):'')
+ $('window208').textContent=study?'Study coverage · '+(100*study.checks/Math.max(1,study.expected)).toFixed(1)+'% of expected checks · '+Math.round(study.missing_seconds/60)+' minutes without observation. Gaps remain excluded.':'No active study in this installation.'
  const list=data.usage
  if(!list.length){$('usageTime').textContent='Waiting for the first service reading…';return}
  const last=list.at(-1)

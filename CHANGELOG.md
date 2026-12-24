@@ -1,4 +1,11 @@
-# LabCurrent · V1 through V18
+# LabCurrent · Version history
+
+## V20.6 · Recovery after standby
+
+After standby, LabCurrent resets rate baselines and warms up anomaly scoring again. Check Resources for recovery details. Windows may reset permissions on a replacement firewall log. Use Repair firewall access in the desktop menu and approve the Windows prompt to grant your account read access to that file. Events already removed by Windows cannot be reconstructed.
+
+The reader checks for truncation and replacement, preserves local event times during catch-up and retries access. The desktop rebuilds its view after a browser process exit.
+
 
 ## V20.5 · Desktop and playback
 

@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>LabCurrent 20.5 · Network monitor</title><link rel="stylesheet" href="/style.css">
+<title>LabCurrent 20.6 · Network monitor</title><link rel="stylesheet" href="/style.css">
 <aside id="link205" role="status"><strong>LabCurrent</strong><span id="linkText205">Connecting to the local monitor…</span><button id="retry205" hidden>Retry now</button><a id="reload205" href="/">Reload</a></aside>
 <form id="login" hidden>
 <div class="art"><canvas id="ribbon" aria-hidden="true"></canvas><div class="word"><i></i>LabCurrent</div><div class="local">NETWORK OBSERVATORY　 /　 20</div></div>
@@ -31,7 +31,7 @@
 <header hidden><div class="wrap flex"><div class="brand"><i aria-hidden="true"></i>LabCurrent</div>
 <select id="view202" aria-label="Workspace view"></select><button id="menu202" aria-expanded="false">More</button><nav><button class="active">Overview</button><button>Events</button><button>Sources</button><button>Firewall</button><button>Incidents</button><button>Applications</button><button>Topology</button><button>Analysis</button><button>Timeline</button><button>Resources</button><button>Evaluation</button><button>Trends</button><button>Database</button><button>Validation</button><button>Reports</button></nav><a class="demo11" href="/demo" target="_blank" rel="noopener noreferrer">Demo ↗</a><select id="theme20" aria-label="Color theme"><option value="dark">Dark</option><option value="light">Light</option><option value="oled">OLED</option></select><button id="motion20" aria-pressed="false">Reduce motion</button><button id="inbox">Notifications</button><button id="exit">Sign out</button><span id="live">Connecting</span></div></header>
 <main class="wrap" hidden>
-<div id="repair20" hidden role="status">Firewall log access lost · Open Repair-Firewall.cmd in the preview folder and approve Windows access. Collection retries every 2 seconds.</div>
+<div id="repair20" hidden role="status">Firewall log access lost · Use Repair firewall access in the desktop menu or run Repair-Firewall.cmd in the application folder. Collection retries every 2 seconds.</div>
 <div id="signal20" hidden><strong></strong><span></span><button type="button">Inspect timeline →</button></div>
 <div id="traffic">
 <div class="flex"><div><small>WINDOWS FIREWALL</small><h1>Traffic monitor</h1></div><div class="tools"><select id="mode" aria-label="Decision filter"><option>All decisions</option><option>Blocked</option><option>Allowed</option></select><button id="wide">⛶ Full screen</button><button id="pause">Ⅱ　Pause</button></div></div>
@@ -61,7 +61,7 @@
 <p id="window19"></p><div id="progress19"><i></i></div><div class="flex"><small>Start</small><small>24 h</small><small>48 h</small><small>72 h</small></div>
 <div id="metrics19"></div><p id="power19"></p><p id="quality19"></p>
 <small>Service statistics include the upgrade interval. Battery change is for the whole laptop. Samples more than 45 seconds apart break the discharge comparison.</small>
-</article><h2>Collector health</h2><div id="checks"></div><p id="advice"></p><p>LabCurrent Python service · last 90 readings · excludes browser and native helper</p><div id="gauges"></div><p id="usageTime"></p><article id="client205"><div class="flex"><h2>Browser diagnostics</h2><small id="samples205">Waiting for visible updates</small></div>
+</article><h2>Collector health</h2><div id="checks"></div><p id="advice"></p><p>LabCurrent Python service · last 90 readings · excludes browser and native helper</p><div id="gauges"></div><p id="usageTime"></p><article id="recovery208"><h2>Recovery history</h2><p id="gap208"></p><p id="rotation208"></p><p id="window208"></p></article><article id="client205"><div class="flex"><h2>Browser diagnostics</h2><small id="samples205">Waiting for visible updates</small></div>
 <div class="metrics205"><div>Local API · p95<strong id="net205">—</strong></div><div>UI update · p95<strong id="paint205">—</strong></div><div>Reconnects<strong id="retries205">0</strong></div></div>
 <p id="mode205"></p><small>Visible dashboard updates in this tab. API time includes JSON decoding. UI time excludes final screen painting and animation.</small><p></p><button id="bench18">Measure rendering · 5 seconds</button><p id="result18" role="status"></p></article><article id="prof11"><h2>Response preparation</h2><p>Latest 360 dashboard requests since startup · server snapshot time only</p><table><thead><tr><th>View</th><th>Requests</th><th>Median ms</th><th>95th percentile ms</th></tr></thead><tbody id="times11"></tbody></table></article></div>
 <div id="breakdown" hidden><p id="scope"></p><div id="charts"></div></div>

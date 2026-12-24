@@ -8,9 +8,54 @@ using System.Windows.Forms;
 using Microsoft.Web.WebView2.WinForms;
 using Microsoft.Web.WebView2.Core;
 
-[assembly:System.Reflection.AssemblyFileVersion("20.5.0.0")]
+[assembly:System.Reflection.AssemblyFileVersion("20.6.0.0")]
 class LabCurrent : Form {
     int attempts;
+    bool restarting,repairing;
+    static string LogPath(){return Path.Combine(Environment.SystemDirectory,@"LogFiles\Firewall\pfirewall.log");}
+    static bool NeedsRead(){
+        try{
+            using(var f=File.Open(LogPath(),FileMode.Open,FileAccess.Read,FileShare.ReadWrite|FileShare.Delete))return false;
+        }catch(UnauthorizedAccessException){return true;}catch(IOException){return false;}
+    }
+    async void RepairRead(){
+        if(repairing)return;
+        if(!NeedsRead()){MessageBox.Show("No read permission failure detected. Check Sources for log availability.");return;}
+        if(MessageBox.Show("Allow your Windows account to read the current firewall log? This does not change firewall rules or folder access.","LabCurrent",MessageBoxButtons.YesNo)!=DialogResult.Yes)return;
+        repairing=true;
+        try{
+            string sid=System.Security.Principal.WindowsIdentity.GetCurrent().User.Value;
+            var info=new ProcessStartInfo(Path.Combine(Environment.SystemDirectory,"icacls.exe"),
+                "\""+LogPath()+"\" /grant *"+sid+":(R)");
+            info.UseShellExecute=true;info.Verb="runas";info.WindowStyle=ProcessWindowStyle.Hidden;
+            using(var process=Process.Start(info)){
+                await Task.Run(()=>process.WaitForExit());
+                if(process.ExitCode!=0||NeedsRead())throw new IOException("The file is still unavailable.");
+            }
+            tray.ShowBalloonTip(3500,"LabCurrent","Access restored. The firewall feed retries automatically.",ToolTipIcon.Info);
+        }catch(Exception){MessageBox.Show("Repair cancelled or unavailable. The other collectors are still running.");}
+        finally{repairing=false;}
+    }
+    protected override void WndProc(ref Message m){
+        base.WndProc(ref m);
+        if(m.Msg==0x0218 && (m.WParam.ToInt64()==18||m.WParam.ToInt64()==7)){
+            try{if(web!=null&&web.CoreWebView2!=null)web.CoreWebView2.PostWebMessageAsString("resume");}
+            catch{Recovery("Wake detected. Dashboard not ready.");}
+        }
+    }
+    async void RebuildBrowser(){
+        if(restarting||IsDisposed)return;
+        restarting=true;
+        try{
+            await Task.Delay(1000);
+            if(IsDisposed)return;
+            Controls.Remove(web);web.Dispose();
+            web=new WebView2();web.Dock=DockStyle.Fill;web.DefaultBackgroundColor=BackColor;
+            Controls.Add(web);web.SendToBack();status.Visible=true;status.Text="Reconnecting dashboard…";
+            await StartDashboard();
+        }catch{Recovery("Browser recovery failed.");}
+        finally{restarting=false;}
+    }
     void Recovery(string message){
         status.Text=message+" Click to retry or choose Open in browser.";
         status.Visible=true;status.BringToFront();
@@ -20,7 +65,7 @@ class LabCurrent : Form {
         catch{Recovery("Open "+Home+" in your browser.");}
     }
     const string Home="http://127.0.0.1:8765/";
-    readonly WebView2 web=new WebView2();
+    WebView2 web=new WebView2();
     readonly NotifyIcon tray=new NotifyIcon();
     readonly Label status=new Label();
     readonly string root=AppDomain.CurrentDomain.BaseDirectory;
@@ -58,6 +103,7 @@ class LabCurrent : Form {
             startup.Checked=key!=null&&(string)key.GetValue("LabCurrent","")==StartupCommand();
         startup.Click+=(s,e)=>{try{Startup(!startup.Checked);startup.Checked=!startup.Checked;}catch(Exception ex){MessageBox.Show(ex.Message);}};
         menu.Items.Add(startup);
+        menu.Items.Add("Repair firewall access",null,(s,e)=>RepairRead());
         menu.Items.Add("Open LabCurrent",null,(s,e)=>Restore());
         menu.Items.Add("Reload dashboard",null,(s,e)=>{Restore();if(web.CoreWebView2!=null)web.Reload();});
         menu.Items.Add("Exit window (keep monitor running)",null,(s,e)=>Close());
@@ -79,16 +125,19 @@ class LabCurrent : Form {
         DateTime lastReview=File.GetLastWriteTimeUtc(mark);
 
         var poll=new System.Windows.Forms.Timer{Interval=5000};
-        bool healthy=false;
+        bool healthy=false,denied=false;
         EventHandler update=(s,e)=>{
             double age=(DateTime.UtcNow-File.GetLastWriteTimeUtc(Path.Combine(root,"sampling.touch"))).TotalSeconds;
             bool fresh=age>=0 && age<20;
-            tray.Text="LabCurrent 20.5 | "+(fresh?"Sampling live":age>86400?"Waiting for samples":"Sampling stale");
+            tray.Text="LabCurrent 20.6 | "+(fresh?"Sampling live":age>86400?"Waiting for samples":"Sampling stale");
             health.Text=fresh?"Last sample "+(int)age+" s ago":tray.Text;
             if(healthy&&!fresh&&warn.Checked)tray.ShowBalloonTip(4000,"LabCurrent","No fresh sample in 20 seconds. Check diagnostics.",ToolTipIcon.Warning);
             var next=File.GetLastWriteTimeUtc(mark);
             if(reviews.Checked&&next>lastReview&&fresh)tray.ShowBalloonTip(4000,"LabCurrent · Review","A reading crossed the review threshold. Open Score history for context.",ToolTipIcon.Info);
             lastReview=next;
+            bool needs=NeedsRead();
+            if(needs&&!denied&&warn.Checked)tray.ShowBalloonTip(6000,"LabCurrent","Firewall log access lost. Select Repair firewall access from the tray.",ToolTipIcon.Warning);
+            denied=needs;
             healthy=fresh;
         };
         poll.Tick+=update;menu.Opening+=(s,e)=>update(s,e);poll.Start();
@@ -99,6 +148,7 @@ class LabCurrent : Form {
         shortcuts.Items.Add("Dashboard",null,(s,e)=>{if(web.CoreWebView2!=null)web.CoreWebView2.Navigate(Home);});
         shortcuts.Items.Add("Fictional demo",null,(s,e)=>{if(web.CoreWebView2!=null)web.CoreWebView2.Navigate(Home+"demo");});
         shortcuts.Items.Add("Open in browser",null,(s,e)=>OpenExternal());
+        shortcuts.Items.Add("Repair firewall access",null,(s,e)=>RepairRead());
         shortcuts.Items.Add("Zoom +",null,(s,e)=>{web.ZoomFactor=Math.Min(1.6,web.ZoomFactor+0.1);});
         shortcuts.Items.Add("Zoom -",null,(s,e)=>{web.ZoomFactor=Math.Max(0.7,web.ZoomFactor-0.1);});
         shortcuts.Items.Add("Minimize to tray",null,(s,e)=>Hide());
@@ -143,7 +193,7 @@ class LabCurrent : Form {
             core.ProcessFailed+=(s,e)=>{
                 if(e.ProcessFailedKind==CoreWebView2ProcessFailedKind.RenderProcessExited){
                     try{core.Reload();}catch{Recovery("Renderer disconnected.");}
-                }else if(e.ProcessFailedKind==CoreWebView2ProcessFailedKind.BrowserProcessExited)Recovery("Browser process closed.");
+                }else if(e.ProcessFailedKind==CoreWebView2ProcessFailedKind.BrowserProcessExited)RebuildBrowser();
             };
             core.WebMessageReceived+=(s,e)=>{
                 if(e.Source!=Home)return;

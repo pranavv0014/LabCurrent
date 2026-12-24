@@ -16,12 +16,12 @@ class Setup : Form {
         c.SetBounds(32,y,536,height);c.Text=text;Controls.Add(c);
     }
     public Setup(){
-        Text="LabCurrent 20.5   /   Setup";ClientSize=new Size(600,435);
+        Text="LabCurrent 20.6   /   Setup";ClientSize=new Size(600,435);
         Icon=Icon.ExtractAssociatedIcon(Application.ExecutablePath);
         StartPosition=FormStartPosition.CenterScreen;FormBorderStyle=FormBorderStyle.FixedDialog;MaximizeBox=false;
         BackColor=Color.FromArgb(22,22,26);ForeColor=Color.WhiteSmoke;Font=new Font("Segoe UI",10);
         var title=new Label();title.Font=new Font("Segoe UI",21,FontStyle.Bold);title.ForeColor=Color.LightSalmon;
-        Place(title,"///   LabCurrent 20.5",26,55);
+        Place(title,"///   LabCurrent 20.6",26,55);
         var mode=new ComboBox(){DropDownStyle=ComboBoxStyle.DropDownList};
         mode.Items.AddRange(new object[]{"Install a new copy","Upgrade or repair","Uninstall application files"});
         Place(mode,"",78,34);
@@ -85,8 +85,8 @@ class Setup : Form {
         if(!String.Equals(manager,Application.ExecutablePath,StringComparison.OrdinalIgnoreCase))
             File.Copy(Application.ExecutablePath,manager,true);
         using(var key=Microsoft.Win32.Registry.CurrentUser.CreateSubKey(Branch)){
-            key.SetValue("DisplayName","LabCurrent 20.5");
-            key.SetValue("DisplayVersion","20.5");
+            key.SetValue("DisplayName","LabCurrent 20.6");
+            key.SetValue("DisplayVersion","20.6");
             key.SetValue("DisplayIcon",Path.Combine(path,"LabCurrent.exe"));
             key.SetValue("InstallLocation",path);
             key.SetValue("UninstallString","\""+manager+"\" --remove");
@@ -95,7 +95,7 @@ class Setup : Form {
     static void DropLinks(string path){
         dynamic shell=Activator.CreateInstance(Type.GetTypeFromProgID("WScript.Shell"));
         foreach(var location in new[]{Environment.SpecialFolder.DesktopDirectory,Environment.SpecialFolder.Programs})
-        foreach(string version in new[]{"13","14","15","16","17","18","19","20","20.5"}){
+        foreach(string version in new[]{"13","14","15","16","17","18","19","20","20.5","20.6"}){
             string name=Path.Combine(Environment.GetFolderPath(location),"LabCurrent "+version+".lnk");
             if(File.Exists(name)&&String.Equals((string)shell.CreateShortcut(name).TargetPath,Path.Combine(path,"LabCurrent.exe"),StringComparison.OrdinalIgnoreCase))File.Delete(name);
         }
@@ -194,7 +194,7 @@ class Setup : Form {
     static void Shortcuts(string path){
         dynamic shell=Activator.CreateInstance(Type.GetTypeFromProgID("WScript.Shell"));
         foreach(var location in new[]{Environment.SpecialFolder.DesktopDirectory,Environment.SpecialFolder.Programs}){
-            string name=Path.Combine(Environment.GetFolderPath(location),"LabCurrent 20.5.lnk");
+            string name=Path.Combine(Environment.GetFolderPath(location),"LabCurrent 20.6.lnk");
             if(File.Exists(name))continue;
             dynamic shortcut=shell.CreateShortcut(name);
             shortcut.TargetPath=Path.Combine(path,"LabCurrent.exe");

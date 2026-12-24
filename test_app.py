@@ -490,3 +490,48 @@ class PreviewRecovery(unittest.TestCase):
             with patch.object(app.time,'sleep',lambda _:next(stream)),patch.object(app,'record_batch') as save,patch.dict(app.status):
                 with self.assertRaises(InterruptedError): app.tail(path,'Traps')
                 self.assertEqual([e[1] for call in save.call_args_list for e in call.args[0]],['new record','more data','short'])
+
+class Recovery208(unittest.TestCase):
+    def test_elapsed_suspend(self):
+        self.assertTrue(app.sampling_gap208(2,1200))
+        self.assertTrue(app.sampling_gap208(3600,2))
+        self.assertTrue(app.sampling_gap208(1,-8))
+        self.assertFalse(app.sampling_gap208(2.4,2.4))
+
+    def test_firewall_delayed_timestamp(self):
+        stamp=int(app.time.time())-180
+        text=app.time.strftime('%Y-%m-%d %H:%M:%S',app.time.localtime(stamp))
+        self.assertEqual(app.firewall_time208(text,stamp+180),stamp)
+        self.assertIsNone(app.firewall_time208('broken',stamp))
+        self.assertIsNone(app.firewall_time208(text,stamp-60))
+
+    def test_rewrite_and_permission_retry(self):
+        import tempfile
+        from unittest.mock import patch
+        with tempfile.TemporaryDirectory() as tmp:
+            path=app.Path(tmp)/'events'
+            row=app.time.strftime('%Y-%m-%d %H:%M:%S')+' ALLOW TCP 192.0.2.1 192.0.2.2 2000 443\n'
+            path.write_text('prior\n')
+            real=app.Path.open
+            denied=False
+            def opened(p,*args,**kwargs):
+                if denied and args[0]=='rb':raise PermissionError()
+                return real(p,*args,**kwargs)
+            def steps():
+                nonlocal denied
+                path.write_text(row)
+                denied=True
+                yield
+                self.assertEqual(app.status['Firewall'],'Read permission required')
+                denied=False
+                yield
+                yield
+                raise InterruptedError
+            iterator=steps()
+            with patch.object(app.Path,'open',opened),patch.object(app.time,'sleep',lambda _:next(iterator)),patch.object(app,'record_batch') as save,patch.dict(app.status),patch.dict(app.recovery208):
+                with self.assertRaises(InterruptedError):app.tail(path,'Firewall')
+                saved=[e for call in save.call_args_list for e in call.args[0]]
+                self.assertEqual(len(saved),1)
+                self.assertEqual(saved[0][0],'Allowed')
+                self.assertEqual(app.status['Firewall'],'Listening')
+                self.assertTrue(app.recovery208['restored'])
