@@ -1,5 +1,12 @@
 # LabCurrent · Version history
 
+## V21.1 · Review priority and background resource use
+
+- Highlight stronger repeated scores while preserving existing review events. On the previously examined CPU benchmark split, priority alone flagged 280 true positives and 359 false positives, missing 871 labelled readings. Precision reached 43.82% and recall fell to 24.33%. This exploratory comparison used the same data for multiple choices. Independent Windows network labels are still needed.
+- Ask WebView2 to reduce memory when minimized. Limit each SQLite connection to a 768 KiB suggested page cache and 16 cached statements. Skip background dashboard payloads.
+- Retry temporary desktop service errors and leave permanent client errors for manual review.
+- Read accessible rotated logs in bounded batches, advancing the cursor only after database success. Windows-protected replacements still require manual repair.
+
 ## V21.0 · Rotation, browser recovery and validation
 
 - Recover up to 250 complete unread lines from a matching accessible archive. Show a manual repair action for protected logs.

@@ -14,8 +14,9 @@ PORT = 8765
 from contextlib import contextmanager
 @contextmanager
 def connect():
-    db=sqlite3.connect(DB, timeout=10)
+    db=sqlite3.connect(DB, timeout=10,cached_statements=16)
     try:
+        db.execute('pragma cache_size=-768')
         with db: yield db
     finally:
         db.close()
@@ -107,7 +108,7 @@ def signal20(db,t):
     for i,(stamp,value) in enumerate(points):
         if value is None or (i and points[i-1][0]-stamp>5):break
         scores.append(value)
-    return dict(active=persistent20(scores),hits=sum(x>=.65 for x in scores),total=len(scores))
+    return dict(active=persistent20(scores),priority=sum(x>=.70 for x in scores)>=2,hits=sum(x>=.65 for x in scores),total=len(scores))
 
 battery203=None
 recovery208={'last_gap':0,'resumed':0,'rotations':0,'restored':0}
@@ -373,7 +374,7 @@ def firewall_time208(line,now):
     except (ValueError,OSError,OverflowError):
         return None
 
-def previous_firewall(path,identity,pos,signature,now):
+def previous_firewall(path,identity,pos,signature,now,progress=None):
     # Drain unread lines only when the archived file is the exact former log.
     if not identity or not pos or not signature:return []
     rows=[]
@@ -391,6 +392,11 @@ def previous_firewall(path,identity,pos,signature,now):
                 stamp=firewall_time208(line,now) if event else None
                 if stamp is not None and stamp>=now-86400:
                     rows.append((*event,'Firewall',stamp))
+            else:
+                if progress is not None:
+                    end=f.tell()
+                    f.seek(end-64)
+                    progress.append((end,f.read(64)))
     except OSError:pass
     return rows
 
@@ -417,7 +423,15 @@ def tail(path,source):
                     f.seek(offset-len(signature))
                     rotated=f.read(len(signature))!=signature
                 if rotated and is_fire and identity!=current:
-                    batch.extend(previous_firewall(path,identity,pos,signature,int(time.time())))
+                    progress=[]
+                    batch.extend(previous_firewall(path,identity,pos,signature,int(time.time()),progress))
+                    if progress:
+                        f.close()
+                        record_batch(batch)
+                        pos,signature=progress[0]
+                        status[source]='Catching up'
+                        time.sleep(.1)
+                        continue
                 if rotated:offset=0
                 f.seek(offset)
                 now=int(time.time())
@@ -980,6 +994,10 @@ class Handler(BaseHTTPRequestHandler):
             if span not in ('120','600','1800','3600','86400'): return self.send_error(400)
             params=parse_qs(u.query)
             view=params.get('view',['all'])[0]
+            if view=='heartbeat':
+                with connect() as db:
+                    review=db.execute("select max(t) from events where kind='Review'").fetchone()[0]
+                return self.reply(dict(review=review))
             if view not in VIEWS:return self.send_error(400)
             start=time.perf_counter()
             result=snapshot(int(span),view,params.get('inspect')==['1'])

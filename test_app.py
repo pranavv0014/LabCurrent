@@ -504,6 +504,27 @@ class PreviewRecovery(unittest.TestCase):
             self.assertTrue(app.signal20(db,5)['active'])
             self.assertFalse(app.signal20(db,12)['active'])
             self.assertFalse(app.persistent20([.7,.2,.2,.4,.1,.65]))
+    def test_priority_resets_on_gap(self):
+        from contextlib import closing
+        with closing(app.sqlite3.connect(':memory:')) as db:
+            db.execute('create table samples(t integer,score real)')
+            db.executemany('insert into samples values(?,?)',[(1,.65),(3,.70),(5,.72),(14,.73)])
+            self.assertFalse(app.signal20(db,3)['priority'])
+            self.assertTrue(app.signal20(db,5)['priority'])
+            self.assertFalse(app.signal20(db,14)['priority'])
+
+    def test_multi_batch_archive(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            p=Path(tmp)/'log'
+            old=Path(tmp)/'log.old'
+            row=(time.strftime('%Y-%m-%d %H:%M:%S')+' ALLOW TCP src dst 1000 443\n').encode()
+            old.write_bytes(b'header\n'+row*271)
+            st=old.stat()
+            ident=(st.st_dev,st.st_ino)
+            progress=[]
+            self.assertEqual(len(app.previous_firewall(p,ident,7,b'header\n',time.time(),progress)),250)
+            self.assertEqual(len(app.previous_firewall(p,ident,*progress[0],time.time())),21)
+
     def test_rotation(self):
         from unittest.mock import patch
         import tempfile

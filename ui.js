@@ -145,11 +145,11 @@ function render(){
  const signal=$('signal20'),state=data.signal20
  signal.hidden=tab!==0||!state?.total
  if(!signal.hidden){
-  const title=state.active?'Repeated anomaly':state.hits?'Isolated spike':'No recent spikes'
+  const title=state.priority?'Priority review':state.active?'Repeated anomaly':state.hits?'Isolated spike':'No recent spikes'
   const changed=signal.firstChild.textContent!==title
   signal.firstChild.textContent=title
   signal.classList.toggle('repeat',state.active)
-  signal.children[1].textContent=state.hits+' of '+state.total+' recent scores ≥ 0.65'
+  signal.children[1].textContent=state.hits+' of '+state.total+' recent scores ≥ 0.65'+(state.priority?' · At least two ≥ 0.70':'')
   signal.lastChild.onclick=()=>switchTo(8)
   if(changed&&!reduced.matches)signal.animate([{opacity:.45,transform:'translateY(5px)'},{opacity:1,transform:'none'}],{duration:360,easing:'cubic-bezier(.2,.8,.2,1)'})
  }
@@ -251,7 +251,16 @@ function recover205(kind){
  $('live').textContent=kind==='render'?'○ Display error':'○ Disconnected'
 }
 $('retry205').onclick=()=>tick()
+function notify211(newest){
+ if(alerts&&seen&&newest&&newest>seen){
+  try{new Notification('LabCurrent',{body:'An unusual sample needs review.'})}
+  catch{alerts=false;$('notify').textContent='Desktop alerts unavailable'}
+ }
+ if(newest)seen=Math.max(seen||0,newest)
+}
 async function tick(){
+ const background=!!(document.hidden&&data&&!signing206)
+ if(background&&!alerts){clearTimeout(timer);return}
  clearTimeout(timer);const id=++request
  flight205?.abort()
  const controller=flight205=new AbortController()
@@ -259,7 +268,7 @@ async function tick(){
  const started205=performance.now()
  let phase='network'
  try{
-  const res=await fetch('/data?span='+span()+'&view='+views[tab]+($('inspector').open?'&inspect=1':''),{signal:controller.signal})
+  const res=await fetch(background?'/data?view=heartbeat':'/data?span='+span()+'&view='+views[tab]+($('inspector').open?'&inspect=1':''),{signal:controller.signal})
   if(id!==request)return
   if(res.status===401){
    recover205(null)
@@ -271,6 +280,11 @@ async function tick(){
   }
   if(!res.ok)throw Error('Unavailable')
   const next=await res.json();if(id!==request)return
+  if(background){
+   notify211(next.review)
+   timer=setTimeout(tick,5000)
+   return
+  }
   const got205=performance.now()
   if(offline205){retries205++;offline205=false}
   signing206=false
@@ -286,11 +300,7 @@ async function tick(){
   recover205(null)
   if(!document.hidden)ready207('dashboard-ready')
 
-  const newest=data.review
-  if(alerts&&seen&&newest&&newest>seen){
-   try{new Notification('LabCurrent',{body:'An unusual sample needs review.'})}
-   catch{alerts=false;$('notify').textContent='Desktop alerts unavailable'}
-  }
+  notify211(data.review)
   seen=Math.max(seen||0,data.last?.[0]||0)
  }catch(e){
   if(id!==request)return
@@ -316,7 +326,12 @@ function wake208(){
   if(!document.hidden)tick()
  },180)
 }
-document.addEventListener('visibilitychange',()=>{if(!document.hidden)wake208()})
+document.addEventListener('visibilitychange',()=>{
+ if(!document.hidden){wake208();return}
+ if(!data||signing206)return
+ clearTimeout(timer);request++;flight205?.abort()
+ if(alerts)timer=setTimeout(tick,5000)
+})
 window.addEventListener('pageshow',e=>{if(e.persisted)wake208()})
 window.addEventListener('online',wake208)
 window.chrome?.webview?.addEventListener('message',e=>{if(e.data==='resume')wake208()})

@@ -40,6 +40,9 @@ if __name__=='__main__':
         return [(int(app.persistent20([x for x,_ in rows[max(0,i-4):i+1]])),label)
                 for rows in group for i,(_,label) in enumerate(rows)]
     print('Repeated signal',metrics(sustained(results[4:]),.65))
+    priority=[(int(sum(x>=.70 for x,_ in rows[max(0,i-4):i+1])>=2),label)
+              for rows in results[4:] for i,(_,label) in enumerate(rows)]
+    print('Exploratory priority indicator (binary)',metrics(priority,1))
     train=sum(results[:4],[]);test=sum(results[4:],[])
     candidate=max((metrics(train,t/100) for t in range(50,81)),key=lambda d:d['f1'])
     print(json.dumps(dict(tuning=candidate,baseline=metrics(test,.65),heldout=metrics(test,candidate['threshold'])),indent=2))

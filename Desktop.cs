@@ -8,7 +8,7 @@ using System.Windows.Forms;
 using Microsoft.Web.WebView2.WinForms;
 using Microsoft.Web.WebView2.Core;
 
-[assembly:System.Reflection.AssemblyFileVersion("21.0.0.0")]
+[assembly:System.Reflection.AssemblyFileVersion("21.1.0.0")]
 class LabCurrent : Form {
     int attempts;
     bool restarting,repairing;
@@ -106,8 +106,18 @@ class LabCurrent : Form {
             req.Timeout=1200;req.Proxy=null;req.AllowAutoRedirect=false;
             using(var r=(HttpWebResponse)req.GetResponse())
             using(var reader=new StreamReader(r.GetResponseStream()))
-                return r.StatusCode==HttpStatusCode.OK && reader.ReadToEnd().Contains("<title>LabCurrent 21.0 ");
+                return r.StatusCode==HttpStatusCode.OK && reader.ReadToEnd().Contains("<title>LabCurrent 21.1 ");
         } catch {return false;}
+    }
+    void BrowserBudget(){
+        if(IsDisposed||web==null||web.IsDisposed||restarting)return;
+        try{
+            var core=web.CoreWebView2;
+            if(core==null)return;
+            core.MemoryUsageTargetLevel=(!Visible||WindowState==FormWindowState.Minimized)
+                ?CoreWebView2MemoryUsageTargetLevel.Low:CoreWebView2MemoryUsageTargetLevel.Normal;
+        }catch(NotImplementedException){}catch(InvalidOperationException){}
+         catch(System.Runtime.InteropServices.COMException){}
     }
     void Restore(){Show(); WindowState=FormWindowState.Normal; Activate();}
     const string RunKey=@"Software\Microsoft\Windows\CurrentVersion\Run";
@@ -160,7 +170,7 @@ class LabCurrent : Form {
         EventHandler update=(s,e)=>{
             double age=(DateTime.UtcNow-File.GetLastWriteTimeUtc(Path.Combine(root,"sampling.touch"))).TotalSeconds;
             bool fresh=age>=0 && age<20;
-            tray.Text="LabCurrent 21.0 | "+(fresh?"Sampling live":age>86400?"Waiting for samples":"Sampling stale");
+            tray.Text="LabCurrent 21.1 | "+(fresh?"Sampling live":age>86400?"Waiting for samples":"Sampling stale");
             health.Text=fresh?"Last sample "+(int)age+" s ago":tray.Text;
             if(healthy&&!fresh&&warn.Checked)tray.ShowBalloonTip(4000,"LabCurrent","No fresh sample in 20 seconds. Check diagnostics.",ToolTipIcon.Warning);
             var next=File.GetLastWriteTimeUtc(mark);
@@ -186,6 +196,8 @@ class LabCurrent : Form {
         Controls.Add(shortcuts);MainMenuStrip=shortcuts;
         bool background=Array.IndexOf(Environment.GetCommandLineArgs(),"--tray")>=0;
         if(background){ShowInTaskbar=false;Opacity=0;}
+        VisibleChanged+=(s,e)=>BrowserBudget();
+        Resize+=(s,e)=>BrowserBudget();
         Shown+=async(s,e)=>{
             if(background){Hide();Opacity=1;ShowInTaskbar=true;}
             await StartDashboard();
@@ -209,20 +221,22 @@ class LabCurrent : Form {
             await web.EnsureCoreWebView2Async(env);
             var core=web.CoreWebView2;
             core.PermissionRequested+=(s,e)=>{e.State=CoreWebView2PermissionState.Deny;};
+            BrowserBudget();
             core.Settings.AreDevToolsEnabled=false;
             core.Settings.AreHostObjectsAllowed=false;
             core.NavigationStarting+=async(s,e)=>{if(!e.Uri.StartsWith(Home,StringComparison.Ordinal)){e.Cancel=true;return;}navigationTicket++;needsRebuild=false;if(e.Uri==Home)await WatchReady(core,navigationTicket);};
             core.NewWindowRequested+=(s,e)=>{e.Handled=true;if(e.Uri==Home+"demo")Process.Start(new ProcessStartInfo(e.Uri){UseShellExecute=true});};
             core.NavigationCompleted+=async(s,e)=>{
                 if(IsDisposed||core!=web.CoreWebView2)return;
-                if(e.IsSuccess&&core.Source==Home&&e.HttpStatusCode>=400){Recovery("Local service error. "+e.HttpStatusCode);return;}
-                if(e.IsSuccess){attempts=0;Text=core.DocumentTitle+"  |  Windows";status.Visible=false;return;}
+                bool serviceFailure=e.IsSuccess&&core.Source==Home&&e.HttpStatusCode>=400;
+                if(e.IsSuccess&&!serviceFailure){attempts=0;Text=core.DocumentTitle+"  |  Windows";status.Visible=false;return;}
                 if(e.WebErrorStatus==CoreWebView2WebErrorStatus.OperationCanceled)return;
-                navigationTicket++;Recovery("Local dashboard unavailable.");
+                navigationTicket++;Recovery(serviceFailure?"Local service error "+e.HttpStatusCode+".":"Local dashboard unavailable.");
+                if(serviceFailure&&e.HttpStatusCode<500)return;
                 if(++attempts>3)return;
                 int retry=attempts, ticket=navigationTicket;
                 await Task.Delay(1000*retry);
-                if(!IsDisposed&&core==web.CoreWebView2&&ticket==navigationTicket&&attempts==retry)try{core.Navigate(Home);}catch{OpenExternal();}
+                if(!IsDisposed&&!restarting&&core==web.CoreWebView2&&ticket==navigationTicket&&attempts==retry)try{core.Navigate(Home);}catch{OpenExternal();}
             };
             core.ProcessFailed+=(s,e)=>{
                 if(IsDisposed||core!=web.CoreWebView2)return;
