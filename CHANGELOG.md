@@ -1,5 +1,12 @@
 # LabCurrent · V1 through V18
 
+## V20.5 · Desktop and playback
+
+- Added WebView2 navigation retry, renderer recovery and a system browser shortcut.
+- Added per-port decision totals and blocked shares. Animated new links and smoothed rate changes.
+- Added investigation sample playback, event alignment and playback speed controls.
+- Updated installer version detection and replacement of old desktop and Start Menu links.
+
 ## V20.4 · Interactive investigation
 
 - Move topology nodes with a pointer or keyboard while retaining real links. Reset placements per session.

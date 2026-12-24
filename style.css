@@ -636,3 +636,15 @@ body[data-theme=light] #desk #edge10{background:#e4eaf1}
 .factor206 span{flex:1;min-width:155px}
 .factor206 i{position:absolute;bottom:0;left:0;background:#ff995c;height:3px}
 @media(max-width:480px){#tabs204{display:grid;grid-template-columns:repeat(5,1fr);gap:1px}#tabs204 button{font-size:11px;padding-inline:1px}}
+#play207:not([hidden]){margin-block:12px;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+#toggle207{background:#ff9b61;color:#31170b;font-weight:700;min-width:115px}
+#step207{font-size:12px;font-variant-numeric:tabular-nums}
+#density207{padding:12px 16px;border-radius:12px;background:#8993a810;margin:14px 0}
+#density207 summary{font-weight:600;cursor:pointer}
+#density207 p{font-size:13px}
+#ports207 button{display:grid;grid-template-columns:100px 1fr 154px;width:100%;align-items:center;gap:8px;margin:5px 0;text-align:left;background:transparent;border:0;font-size:13px}
+#ports207 i{height:9px;border-radius:6px;transform-origin:left}
+#ports207 span{text-align:right;font-variant-numeric:tabular-nums}
+#ports207 button:is(:hover,[aria-pressed=true]){background:#ff975818;box-shadow:inset 3px 0 #ff965d}
+@media(prefers-reduced-motion:no-preference){body:not(.reduced20,.eco203) #ports207 i{transition:transform .42s cubic-bezier(.22,1,.36,1)}}
+@media(max-width:560px){#ports207 button{grid-template-columns:1fr auto}#ports207 i{grid-column:1/-1;grid-row:2}}

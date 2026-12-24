@@ -38,7 +38,7 @@ for(const type of ['ring','mesh','tree','star','mirror','split','group','family'
 }
 console.log('Nine layouts passed placement checks')
 
-const move=eval(ui.slice(ui.indexOf('function move204'))+';move204')
+const move=eval(ui.slice(ui.indexOf('function move204'),ui.indexOf('function nearest206'))+';move204')
 const items=[0,1,2,3,4]
 move(items,0,1);assert.deepEqual(items,[1,0,2,3,4])
 move(items,1,-1);move(items,0,-1);assert.deepEqual(items,[0,1,2,3,4])
@@ -61,3 +61,7 @@ const fallback=eval(ui.slice(0,ui.indexOf('const prefs206='))+';preferences206()
 fallback.setItem('test','dark');assert.equal(fallback.getItem('test'),'dark')
 fallback.removeItem('test');assert.equal(fallback.getItem('test'),null)
 console.log('Nearest scores, node bounds and restricted storage passed')
+const activeFlow=flow.slice(flow.indexOf('function paintPorts207'))
+assert(activeFlow.includes('blocked/total'))
+const hint=ui.slice(ui.indexOf('function nearest206'),ui.indexOf('async function investigate206'))
+assert.deepEqual(eval(hint+';nearest206([[10,.4],[14,.7]],14)'),[14,.7])

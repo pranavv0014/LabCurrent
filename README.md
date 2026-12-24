@@ -4,7 +4,7 @@
 
 **A local Windows network monitor for investigating unexpected traffic.**
 
-V20.4 development preview · Windows x64 · [MIT license](LICENSE)
+V20.5 · desktop update · Windows x64 · [MIT license](LICENSE)
 
 Start with a traffic spike, find which applications and peers were connected around that time, then compare the anomaly score with an earlier reading. LabCurrent combines a Python collector, local Isolation Forest model, SQLite and a browser or WebView2 dashboard. No hosted AI service or cloud account is required.
 
@@ -18,6 +18,16 @@ Start with a traffic spike, find which applications and peers were connected aro
 2. In **Firewall**, select a protocol and compare source and destination ports. Blocked events stop at the decision gate. Open the local IIS viewer for methods and HTTP response codes from a separate W3C log.
 3. Open **Topology** to follow application-to-peer links, compare past snapshots or try the mirrored and two-column layouts. The graph represents observed TCP sockets. UDP bindings do not identify remote peers.
 4. Choose **Replay scores**, pause on a peak and **Pin baseline**. Select a second reading to compare scores and inspect which input most affected the model. Capture your conclusion in **Incidents**.
+
+## V20.5 on Windows
+
+The desktop shell uses WebView2 and the local service on port 8765. Open in browser launches the same dashboard in the system browser. Navigation failures retry up to three times. A renderer exit triggers a reload. The local display.touch file records only a UTC timestamp and the last ready screen.
+
+**Upgrading** an installed copy preserves its viewer and operator keys, SQLite database and study files. Close the desktop and stop the collector before running the installer in upgrade mode. A restart interrupts sampling briefly. Record the version boundary when interpreting long studies. Use the installed viewer key for the desktop. The separate port 8770 preview uses different keys.
+
+**Traffic by destination port** ranks the top eight ports in retained firewall decisions over five minutes. Click a row to filter. The red share counts blocked records. The chart measures decisions, not bandwidth.
+
+**Investigation playback** advances through available scores at a fixed viewing cadence. Use Event time to return to the nearest recorded score. The offset shows the difference from the selected event. Changing panels or hiding the dashboard pauses playback.
 
 ## Follow one connection
 

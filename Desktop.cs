@@ -8,7 +8,17 @@ using System.Windows.Forms;
 using Microsoft.Web.WebView2.WinForms;
 using Microsoft.Web.WebView2.Core;
 
+[assembly:System.Reflection.AssemblyFileVersion("20.5.0.0")]
 class LabCurrent : Form {
+    int attempts;
+    void Recovery(string message){
+        status.Text=message+" Click to retry or choose Open in browser.";
+        status.Visible=true;status.BringToFront();
+    }
+    void OpenExternal(){
+        try{Process.Start(new ProcessStartInfo(Home){UseShellExecute=true});}
+        catch{Recovery("Open "+Home+" in your browser.");}
+    }
     const string Home="http://127.0.0.1:8765/";
     readonly WebView2 web=new WebView2();
     readonly NotifyIcon tray=new NotifyIcon();
@@ -39,6 +49,8 @@ class LabCurrent : Form {
         web.Dock=DockStyle.Fill;web.DefaultBackgroundColor=BackColor;
         status.Dock=DockStyle.Fill;status.TextAlign=ContentAlignment.MiddleCenter;
         status.ForeColor=Color.PeachPuff;status.Font=new Font("Segoe UI",15);status.Text="Starting LabCurrent…";
+        status.Cursor=Cursors.Hand;
+        status.Click+=(s,e)=>{attempts=0;try{if(web.CoreWebView2!=null)web.CoreWebView2.Navigate(Home);else OpenExternal();}catch{OpenExternal();}};
         Controls.Add(web);Controls.Add(status);status.BringToFront();
         var menu=new ContextMenuStrip();
         var startup=new ToolStripMenuItem("Start in tray at sign-in");
@@ -71,7 +83,7 @@ class LabCurrent : Form {
         EventHandler update=(s,e)=>{
             double age=(DateTime.UtcNow-File.GetLastWriteTimeUtc(Path.Combine(root,"sampling.touch"))).TotalSeconds;
             bool fresh=age>=0 && age<20;
-            tray.Text="LabCurrent 20 | "+(fresh?"Sampling live":age>86400?"Waiting for samples":"Sampling stale");
+            tray.Text="LabCurrent 20.5 | "+(fresh?"Sampling live":age>86400?"Waiting for samples":"Sampling stale");
             health.Text=fresh?"Last sample "+(int)age+" s ago":tray.Text;
             if(healthy&&!fresh&&warn.Checked)tray.ShowBalloonTip(4000,"LabCurrent","No fresh sample in 20 seconds. Check diagnostics.",ToolTipIcon.Warning);
             var next=File.GetLastWriteTimeUtc(mark);
@@ -86,6 +98,7 @@ class LabCurrent : Form {
         shortcuts.BackColor=BackColor;shortcuts.ForeColor=Color.PeachPuff;
         shortcuts.Items.Add("Dashboard",null,(s,e)=>{if(web.CoreWebView2!=null)web.CoreWebView2.Navigate(Home);});
         shortcuts.Items.Add("Fictional demo",null,(s,e)=>{if(web.CoreWebView2!=null)web.CoreWebView2.Navigate(Home+"demo");});
+        shortcuts.Items.Add("Open in browser",null,(s,e)=>OpenExternal());
         shortcuts.Items.Add("Zoom +",null,(s,e)=>{web.ZoomFactor=Math.Min(1.6,web.ZoomFactor+0.1);});
         shortcuts.Items.Add("Zoom -",null,(s,e)=>{web.ZoomFactor=Math.Max(0.7,web.ZoomFactor-0.1);});
         shortcuts.Items.Add("Minimize to tray",null,(s,e)=>Hide());
@@ -118,7 +131,26 @@ class LabCurrent : Form {
             core.Settings.AreHostObjectsAllowed=false;
             core.NavigationStarting+=(s,e)=>{if(!e.Uri.StartsWith(Home,StringComparison.Ordinal))e.Cancel=true;};
             core.NewWindowRequested+=(s,e)=>{e.Handled=true;if(e.Uri==Home+"demo")Process.Start(new ProcessStartInfo(e.Uri){UseShellExecute=true});};
-            core.NavigationCompleted+=(s,e)=>{Text=core.DocumentTitle+"  |  Windows";status.Visible=!e.IsSuccess;if(!e.IsSuccess)status.Text="Local dashboard unavailable. Reload from the tray.";};
+            core.NavigationCompleted+=async(s,e)=>{
+                if(e.IsSuccess){attempts=0;Text=core.DocumentTitle+"  |  Windows";status.Visible=false;return;}
+                if(e.WebErrorStatus==CoreWebView2WebErrorStatus.OperationCanceled)return;
+                Recovery("Local dashboard unavailable.");
+                if(++attempts>3)return;
+                int retry=attempts;
+                await Task.Delay(1000*retry);
+                if(!IsDisposed&&attempts==retry)try{core.Navigate(Home);}catch{OpenExternal();}
+            };
+            core.ProcessFailed+=(s,e)=>{
+                if(e.ProcessFailedKind==CoreWebView2ProcessFailedKind.RenderProcessExited){
+                    try{core.Reload();}catch{Recovery("Renderer disconnected.");}
+                }else if(e.ProcessFailedKind==CoreWebView2ProcessFailedKind.BrowserProcessExited)Recovery("Browser process closed.");
+            };
+            core.WebMessageReceived+=(s,e)=>{
+                if(e.Source!=Home)return;
+                string msg=e.WebMessageAsJson;
+                if(msg!="\"login-ready\""&&msg!="\"dashboard-ready\"")return;
+                try{File.WriteAllText(Path.Combine(root,"display.touch"),DateTime.UtcNow.ToString("o")+" "+msg);}catch(IOException){}catch(UnauthorizedAccessException){}
+            };
             var normal=FormWindowState.Normal;
             core.ContainsFullScreenElementChanged+=(s,e)=>{
                 if(core.ContainsFullScreenElement){

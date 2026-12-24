@@ -5,20 +5,27 @@ function traffic(reset=false){
  const end=data.last[0],query=$('find').value.toLowerCase()
  packets=[]
  const exact=$('port204').value
- const bins202=new Map()
+ const bins202=new Map(),ports207=new Map()
  for(const [id,t,action,text,source] of data.events){
   if(source!=='Firewall'||end-t>300||!text.toLowerCase().includes(query))continue
   const [proto,a,,b,dir='Unknown']=text.split(/\s+/)
   if(!b||b==='127.0.0.1:8765')continue
   if(query.includes('.')&&query===selectedIP.toLowerCase()&&![a,b].some(v=>v.slice(0,v.lastIndexOf(':')).toLowerCase()===query))continue
   const ip=x=>x.slice(0,x.lastIndexOf(':')),port=b.split(':').pop()
-  if(exact&&![a.split(':').pop(),port].includes(exact))continue
+  const portMatch=!exact||[a.split(':').pop(),port].includes(exact)
   const protocol=resolve203(proto)
   if(!known203.has(protocol)){known203.add(protocol);$('proto').add(new Option(protocol,protocol))}
-  if(($('mode').selectedIndex===0||$('mode').value===action)&&($('direction').selectedIndex===0||$('direction').value===dir))bins202.set(protocol,(bins202.get(protocol)||0)+1)
+  if(portMatch&&($('mode').selectedIndex===0||$('mode').value===action)&&($('direction').selectedIndex===0||$('direction').value===dir))bins202.set(protocol,(bins202.get(protocol)||0)+1)
   if([['proto',protocol],['mode',action],['direction',dir]].some(([name,v])=>$(name).selectedIndex&&$(name).value!==v))continue
+  if(/^\d+$/.test(port)){
+   const bucket=ports207.get(port)||[0,0]
+   bucket[action==='Blocked'?1:0]++
+   ports207.set(port,bucket)
+  }
+  if(!portMatch)continue
   packets.push({id,t,action,text,src:ip(a),dst:ip(b),port,protocol,sport:a.split(":").pop(),color:colors[protocol]||colors.Other})
  }
+ paintPorts207(ports207,exact)
  bands202($('protocol202'),[...bins202].sort((a,b)=>b[1]-a[1]),true)
  const recent=packets.filter(p=>end-p.t<60),ports=new Map()
  for(const p of packets)if(/^\d+$/.test(p.port))ports.set(p.port,(ports.get(p.port)||0)+1)
@@ -253,14 +260,14 @@ function animate(now){
  if(!frozen||replayEnd)wakeFlow()
 }
 function freeze(){
- nodes('#protocol202 button,#stream button').forEach(b=>b.disabled=true)
+ nodes('#protocol202 button,#stream button,#ports207 button').forEach(b=>b.disabled=true)
  frozen=true;pausedAt=performance.now()
  $('pause').textContent='▶ Resume'
  for(const id of ['find','mode','proto','direction','port204'])$(id).disabled=true
 }
 function resume(){
  $('replay206').hidden=true
- nodes('#protocol202 button,#stream button').forEach(b=>b.disabled=false)
+ nodes('#protocol202 button,#stream button,#ports207 button').forEach(b=>b.disabled=false)
  const now=performance.now()
  if(replayEnd)paths=[]
  else for(const p of paths)p.start+=now-pausedAt
@@ -808,14 +815,25 @@ function pulse20(){
     if(node)node.animate([{boxShadow:'0 0 0 0 #7ddbc195'},{boxShadow:'0 0 0 9px #7ddbc100'}],{duration:900,easing:'ease-out'})
    }
   }
-  if(arrived)p.style.animationDelay='0s'
+  if(arrived){
+   p.style.animationDelay='0s'
+   if(liveMap&&count<=12&&!eco203()){
+    const edge=p.previousElementSibling
+    if(edge)edge.animate([{stroke:'#66e2c5',strokeWidth:3,opacity:1},{strokeWidth:1,opacity:.6}],{duration:1050,easing:'ease-out'})
+   }
+  }
   if(!active){p.style.strokeWidth=p.style.strokeDasharray=p.style.animationDuration=""}
   if(active){
    const strength=Math.min(1,Math.log10(1+rates.get(name))/3)
    p.style.strokeWidth=2+strength*2
    p.style.strokeDasharray=(4+10*strength)+' '+(96-10*strength)
   }
-  if(active)p.style.animationDuration=Math.max(1.1,3.6-Math.log10(1+rates.get(name))*.7)+'s'
+  if(active){
+   const seconds=Math.max(1.1,3.6-Math.log10(1+rates.get(name))*.7)
+   const anim=p.getAnimations().find(x=>x.animationName==='route13')
+   if(anim&&typeof anim.updatePlaybackRate==='function')anim.updatePlaybackRate(3/seconds)
+   else p.style.animationDuration=seconds+'s'
+  }
  }
  if(flag){pulseAt20=a.at;previous20=current}
  $('motionKey20').textContent=live?(fresh?'Flow on host links reflects application TCP rate':'TCP connections · Waiting for rate measurements')+' · '+count+' new visible links':'Snapshot · motion suspended'
@@ -888,4 +906,26 @@ function clamp206(point,w,h,size){
  point[0]=Math.max(size/2,Math.min(w-size/2,point[0]))
  point[1]=Math.max(22,Math.min(h-22,point[1]))
  return point
+}
+
+function paintPorts207(bins,exact){
+ const rows=[...bins].map(([port,[ok,blocked]])=>({port,ok,blocked,total:ok+blocked})).sort((a,b)=>b.total-a.total||Number(a.port)-Number(b.port)).slice(0,8)
+ const box=$('ports207')
+ const sig=JSON.stringify([rows,exact])
+ if(box.dataset.key===sig)return
+ box.dataset.key=sig
+ const prev=new Map([...box.children].map(b=>[b.dataset.port,b]))
+ if(!rows.length){box.textContent='No port records for this selection.';return}
+ box.replaceChildren(...rows.map(({port,blocked,total})=>{
+  const b=prev.get(port)||make('button')
+  b.dataset.port=port
+  b.setAttribute('aria-pressed',String(exact===port))
+  if(!b.children.length)b.append(make('strong','Port '+port),make('i'),make('span'))
+  const bar=b.children[1]
+  bar.style.background='linear-gradient(90deg,#fc7286 '+blocked/total*100+'%,#63cda9 0)'
+  bar.style.transform='scaleX('+total/rows[0].total+')'
+  b.lastChild.textContent=blocked+' blocked / '+total
+  b.onclick=()=>{if(!frozen){$('port204').value=$('port204').value===port?'':port;traffic(true)}}
+  return b
+ }))
 }

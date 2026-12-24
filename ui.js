@@ -284,6 +284,7 @@ async function tick(){
   $('budget203').textContent=eco203()?'Saver · 15 fps limit · 4 s display':'Standard · 30 fps limit · 2 s display'
   if(!document.hidden){render();update205(got205-started205,performance.now()-got205)}
   recover205(null)
+  if(!document.hidden)ready207('dashboard-ready')
 
   const newest=data.review
   if(alerts&&seen&&newest&&newest>seen){
@@ -436,6 +437,7 @@ function splash(){
   }
  }
  draw(0)
+ ready207('login-ready')
 }
 let held=null,minute204=null
 $('hold').onclick=()=>{
@@ -553,6 +555,7 @@ function evidence9(id,lines){
  if(!lines.length)el.textContent='No retained observations in this interval.'
 }
 async function inspect9(t,body,id,alert){
+ stop207();$('play207').hidden=true
  const current=focus9={id,t}
  $('focus9').textContent=new Date(t*1000).toLocaleString()+' · '+body
  $('annotation').hidden=!alert||data.role!=='Operator'
@@ -1183,6 +1186,7 @@ $('w3c203').onchange=async e=>{
 }
 
 function panel204(id){
+ if(id!=='ai206')stop207()
  if(id==='ai206'&&focus9&&!focus9.started){
   focus9.started=true
   investigate206(focus9)
@@ -1196,7 +1200,7 @@ function panel204(id){
  appear($(id))
 }
 for(const b of $('tabs204').children)b.onclick=()=>panel204(b.getAttribute('aria-controls'))
-$('desk').addEventListener('close',()=>{if(!$('desk').open)focus9=null})
+$('desk').addEventListener('close',()=>{if(!$('desk').open){stop207();focus9=null}})
 // Adapted from d3-ease 3.0.1 backOut, with a smaller overshoot.
 function back204(t){return --t*t*((t+1)*.85+t)+1}
 document.addEventListener('click',e=>{
@@ -1228,6 +1232,10 @@ async function investigate206(item){
   const nearest=nearest206(list,t)
   async function select(stamp,score){
    item.selected=stamp
+   const idx=list.findIndex(row=>row[0]===stamp)
+   $('step207').textContent=(idx+1)+' / '+list.length
+   $('back207').disabled=idx===0
+   $('forward207').disabled=idx===list.length-1
    for(const b of box.children)b.setAttribute('aria-pressed',String(+b.dataset.time===stamp))
    const offset=stamp-t
    $('time206').textContent=clock(stamp)+' · '+(offset===0?'Event time':(offset>0?'+':'')+offset+' s from event')
@@ -1252,8 +1260,43 @@ async function investigate206(item){
    b.setAttribute('aria-label',b.title)
    b.className=score>=.65?'high206':''
    const bar=make('i');bar.style.height=Math.round(score*100)+'%'
-   b.append(bar);b.onclick=()=>select(time,score);box.append(b)
+   b.append(bar);b.onclick=()=>{stop207();select(time,score)};box.append(b)
+  }
+  $('play207').hidden=false
+  const index=()=>list.findIndex(r=>r[0]===item.selected)
+  const seek=i=>{stop207();if(list[i])select(...list[i])}
+  $('back207').onclick=()=>seek(index()-1)
+  $('forward207').onclick=()=>seek(index()+1)
+  $('event207').onclick=()=>seek(list.indexOf(nearest))
+  $('toggle207').disabled=list.length<2
+  $('toggle207').onclick=()=>{
+   if(playing207){stop207();return}
+   const run=++epoch207
+   playing207=true;$('toggle207').textContent='Pause'
+   async function advance(i){
+    if(run!==epoch207)return
+    if(item!==focus9||document.hidden||$('ai206').hidden||!list[i]){stop207();return}
+    await select(...list[i])
+    if(run!==epoch207)return
+    if(i===list.length-1){stop207();return}
+    timer207=setTimeout(()=>advance(i+1),Number($('speed207').value))
+   }
+   advance((index()+1)%list.length)
   }
   await select(...nearest)
  }catch{if(item===focus9){item.started=false;result.textContent='Score history unavailable. Reopen this panel to retry.'}}
+}
+
+let timer207=0,playing207=false,epoch207=0,display207=''
+function stop207(){
+ clearTimeout(timer207);playing207=false;epoch207++
+ $('toggle207').textContent='Play samples'
+}
+document.addEventListener('visibilitychange',()=>{if(document.hidden)stop207()})
+function ready207(state){
+ if(display207===state||!window.chrome?.webview)return
+ display207=state
+ requestAnimationFrame(()=>requestAnimationFrame(()=>{
+  if(display207===state)window.chrome.webview.postMessage(state)
+ }))
 }
