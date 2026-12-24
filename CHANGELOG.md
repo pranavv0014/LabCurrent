@@ -1,5 +1,12 @@
 # LabCurrent · Version history
 
+## V21.0 · Rotation, browser recovery and validation
+
+- Recover up to 250 complete unread lines from a matching accessible archive. Show a manual repair action for protected logs.
+- Limit browser recovery loops, reject stale navigation retries and deny web permission requests.
+- Reject ambiguous Host, Origin, cookie and request framing headers. Prevent framing of error pages.
+- Replayed the eight labelled NAB CPU traces. On 15,888 held-out readings the repeated signal had 329 true positives, 649 false positives, 822 misses and 14,088 true negatives. The single-score threshold of 0.65 outperformed the 0.50 candidate on F1. Retained 0.65.
+
 ## V20.7 · Live traffic and dashboard recovery
 
 - Direction markers follow the actual firewall curve. Denied packets stop at the gate. Busy scenes and battery mode limit extra drawing.

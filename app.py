@@ -373,10 +373,32 @@ def firewall_time208(line,now):
     except (ValueError,OSError,OverflowError):
         return None
 
+def previous_firewall(path,identity,pos,signature,now):
+    # Drain unread lines only when the archived file is the exact former log.
+    if not identity or not pos or not signature:return []
+    rows=[]
+    try:
+        with path.with_name(path.name+'.old').open('rb') as f:
+            stat=os.fstat(f.fileno())
+            if (stat.st_dev,stat.st_ino)!=identity or stat.st_size<pos:return []
+            f.seek(pos-len(signature))
+            if f.read(len(signature))!=signature:return []
+            for _ in range(250):
+                raw=f.readline(8192)
+                if not raw.endswith(b'\n'):break
+                line=raw.decode(errors='replace').strip()
+                event=firewall(line)
+                stamp=firewall_time208(line,now) if event else None
+                if stamp is not None and stamp>=now-86400:
+                    rows.append((*event,'Firewall',stamp))
+    except OSError:pass
+    return rows
+
 def tail(path,source):
     pos=identity=None
     signature=b''
     delayed=False
+    observed_from=int(time.time())
     is_fire=source=='Firewall'
     while True:
         pause=2
@@ -394,6 +416,8 @@ def tail(path,source):
                 elif signature:
                     f.seek(offset-len(signature))
                     rotated=f.read(len(signature))!=signature
+                if rotated and is_fire and identity!=current:
+                    batch.extend(previous_firewall(path,identity,pos,signature,int(time.time())))
                 if rotated:offset=0
                 f.seek(offset)
                 now=int(time.time())
@@ -405,7 +429,7 @@ def tail(path,source):
                     if is_fire:
                         event=firewall(line)
                         stamp=firewall_time208(line,now) if event else None
-                        if stamp is not None and stamp>=now-86400:
+                        if stamp is not None and stamp>=max(now-86400,observed_from):
                             batch.append((*event,source,stamp))
                     elif line:batch.append(('Trap',line,source))
                 else:pause=.1
@@ -873,6 +897,7 @@ class Handler(BaseHTTPRequestHandler):
         self.connection.settimeout(8)
 
     def end_headers(self):
+        self.send_header('X-Frame-Options','DENY')
         self.send_header('X-Content-Type-Options','nosniff')
         self.send_header('Referrer-Policy','no-referrer')
         self.send_header('Cross-Origin-Resource-Policy','same-origin')
@@ -882,7 +907,7 @@ class Handler(BaseHTTPRequestHandler):
     def log_message(self,*args): pass
 
     def valid(self):
-        return self.headers.get('Host') in (f'localhost:{PORT}',f'127.0.0.1:{PORT}')
+        return len(self.headers.get_all('Host',[]))==1 and self.headers.get('Host') in (f'localhost:{PORT}',f'127.0.0.1:{PORT}')
 
     def reply(self,data,mime='application/json'):
         body,zipped=(data,False) if isinstance(data,bytes) else encode_response(data,'gzip' in self.headers.get('Accept-Encoding',''))
@@ -965,6 +990,7 @@ class Handler(BaseHTTPRequestHandler):
         return self.send_error(404)
 
     def token(self):
+        if len(self.headers.get_all('Cookie',[]))!=1:return ''
         jar=SimpleCookie()
         try:
             jar.load(self.headers.get('Cookie',''))
@@ -972,12 +998,13 @@ class Handler(BaseHTTPRequestHandler):
         except Exception:return ''
 
     def do_POST(self):
-        if not self.valid() or self.headers.get('Origin')!='http://'+self.headers['Host']:
+        if not self.valid() or len(self.headers.get_all('Origin',[]))!=1 or self.headers.get('Origin')!='http://'+self.headers['Host']:
             return self.send_error(403)
         try:
             if self.headers.get_content_type()!='application/json':return self.send_error(415)
-            if self.headers.get('Transfer-Encoding') or len(self.headers.get_all('Content-Length',[]))!=1:return self.send_error(400)
-            size=int(self.headers.get('Content-Length','0'))
+            if 'Transfer-Encoding' in self.headers or len(self.headers.get_all('Content-Type',[]))!=1 or len(self.headers.get_all('Content-Length',[]))!=1:return self.send_error(400)
+            if not re.fullmatch(r'[0-9]{1,4}',self.headers['Content-Length']):raise ValueError()
+            size=int(self.headers['Content-Length'])
             if not 0<size<=8192:raise ValueError()
             obj=json.loads(self.rfile.read(size))
             if not isinstance(obj,dict):raise ValueError()
@@ -1010,7 +1037,7 @@ class Handler(BaseHTTPRequestHandler):
             with connect() as db:
                 if not db.execute('update events set decision=? where rowid=? and t=?',(obj['decision'],obj['id'],int(obj['t']))).rowcount:
                     return self.send_error(404)
-        except (KeyError,TypeError,ValueError,OverflowError):
+        except (KeyError,TypeError,ValueError,OverflowError,RecursionError):
             return self.send_error(400)
         self.reply({'ok':True})
 

@@ -4,7 +4,7 @@
 
 **A local Windows network monitor for investigating unexpected traffic.**
 
-V20.7 · desktop update · Windows x64 · [MIT license](LICENSE)
+V21.0 · desktop update · Windows x64 · [MIT license](LICENSE)
 
 Start with a traffic spike, find which applications and peers were connected around that time, then compare the anomaly score with an earlier reading. LabCurrent combines a Python collector, local Isolation Forest model, SQLite and a browser or WebView2 dashboard. No hosted AI service or cloud account is required.
 
@@ -19,7 +19,11 @@ Start with a traffic spike, find which applications and peers were connected aro
 3. Open **Topology** to follow application-to-peer links, compare past snapshots or try the mirrored and two-column layouts. The graph represents observed TCP sockets. UDP bindings do not identify remote peers.
 4. Choose **Replay scores**, pause on a peak and **Pin baseline**. Select a second reading to compare scores and inspect which input most affected the model. Capture your conclusion in **Incidents**.
 
-## V20.7 on Windows
+## V21.0 on Windows
+
+When Windows replaces the firewall log, LabCurrent checks the identity and last consumed bytes of the previous file before reading up to 250 leftover lines. A protected log may ignore inherited permissions. If the desktop shows **Firewall paused**, select **Repair access** and approve the Windows prompt. Only the current file receives read access. No elevated process stays running for permission repair.
+
+On four held-out CPU traces, the repeated signal reached 33.64% precision and 28.58% recall. Treat it as a prompt to investigate. These traces cannot establish attack detection accuracy. See [validation methodology](docs/VALIDATION20.md).
 
 After standby, LabCurrent resets rate baselines and warms up anomaly scoring again. Check Resources for recovery details. Windows may reset permissions on a replacement firewall log. Use Repair firewall access in the desktop menu and approve the Windows prompt to grant your account read access to that file. Events already removed by Windows cannot be reconstructed.
 

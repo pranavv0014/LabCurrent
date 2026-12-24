@@ -2,6 +2,40 @@ import unittest
 import app
 
 class Tests(unittest.TestCase):
+    def test_release_title(self):
+        root=Path(__file__).parent
+        title=(root/'index.html').read_text(encoding='utf8').split('<title>')[1].split(' ')[1]
+        for name in ('Desktop.cs','Setup.cs'):
+            self.assertIn('<title>LabCurrent '+title+' ',(root/name).read_text(encoding='utf8'))
+
+    def test_archived_tail_identity(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            path=Path(tmp)/'log'
+            old=Path(tmp)/'log.old'
+            marker=b'consumed\n'
+            old.write_bytes(marker+(time.strftime('%Y-%m-%d %H:%M:%S')+' ALLOW TCP src dst 1000 443\n').encode())
+            st=old.stat()
+            identity=(st.st_dev,st.st_ino)
+            def read(i,s):
+                return app.previous_firewall(path,i,len(marker),s,int(time.time()))
+            self.assertEqual(len(read(identity,marker)),1)
+            self.assertFalse(read(identity,b'wrong'))
+            self.assertFalse(read((0,-1),marker))
+            old.unlink()
+            self.assertFalse(read(identity,marker))
+
+    def test_duplicate_headers(self):
+        from email.message import Message
+        h=object.__new__(app.Handler)
+        h.headers=Message()
+        h.headers['Host']=f'localhost:{app.PORT}'
+        self.assertTrue(h.valid())
+        h.headers['Host']='localhost'
+        self.assertFalse(h.valid())
+        h.headers['Cookie']='lc20=first'
+        h.headers['Cookie']='lc20=second'
+        self.assertEqual(h.token(),'')
+
     def test_counter_reset(self):
         self.assertEqual(app.rates([10,0],[0,2048],2),[0,1])
     def test_events(self):
